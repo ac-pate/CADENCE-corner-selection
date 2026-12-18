@@ -1,0 +1,8 @@
+[test] 200 instances | dSteps% = mean paired % change vs most_edge (negative = better); gLA = gray_los_A (report's best)
+heuristic                       n  ok%   steps  dSteps%  W/T/L vs ME      p  zero    sec  W/T/L vs gLA     p2
+la_pm_g07                     200  100   13.21   -43.63      200/0/0  0.000  0.00   2.82      181/12/7  0.000
+la_pm_g05                     200  100   13.24   -43.49      200/0/0  0.000  0.00   2.66     180/10/10  0.000
+pm_lr_x0.5_s+0.0              200  100   13.30   -43.27      200/0/0  0.000  0.00   3.62     178/12/10  0.000
+pm_wall_c                     200  100   13.34   -43.31      200/0/0  0.000  0.00   3.70      180/13/7  0.000
+gray_los_A                    200  100   17.94   -22.30     168/6/26  0.000  3.27   2.64       0/200/0  1.000
+most_edge                     200  100   23.93    +0.00      0/200/0  1.000  4.80   1.55      26/6/168  0.000
