@@ -1,0 +1,207 @@
+% ============================================================
+\subsection{Comparison against random selection (Q2.4)}
+\label{sec:results}
+% ============================================================
+
+\paragraph{Protocol.}
+All 30 supplied orthogonal worlds were used ($|W|$ from 575 to 865 free cells), with seeds $0$--$9$
+for each. This gives 300 paired (map, seed) instances per policy and 2100 runs in total for the seven
+policies, well above the required $3\times5$. Seed $k$ fixes both the deployment point $x_d$ and the
+random generator. Every policy therefore starts from the same $x_d$ on the same map, under the same
+deployment rules and the same limits (1000 steps, 1000 agents). Two side studies were also run:
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+  \item a window-radius ablation of \code{gray} on all maps with seeds $0$--$4$;
+  \item 30 random seeds at one fixed $x_d$ on six maps, to isolate the variability of the random
+        policy itself.
+\end{itemize}
+It must be noted that gray-LOS-A was added \emph{after} a gray-LOS trace on \code{dungeon\_12}
+with seed~0 showed the zero-score tail. That same instance is the example in \cref{fig:trace}. The
+radius ladder $(3,6,12,24,50)$ was fixed by doubling from the default $r=3$ up to the image size,
+without tuning. No held-out map set was available, so the 300-instance result is not an
+out-of-sample test of that one design decision.
+
+\begin{table*}[t]
+  \centering
+  \caption{Results over 300 paired (map, seed) instances per policy (lower is better, except
+  success; best in bold). $K$ is the number of deployments to complete coverage. \emph{Rel.} is the
+  mean of the per-instance ratio of $K$ to random's $K$. \emph{Zero-gain} is the share of deployments
+  that revealed no new cell. W/T/L counts instances where the policy used fewer/equal/more
+  deployments than random, and $p$ is a two-sided exact sign test on W versus L. The 300 instances
+  are clustered by map, so a map-level test is also reported in the text.}
+  \label{tab:main}
+  \footnotesize\setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{lrcrrrrcr}
+    \toprule
+    Policy & Succ.\ (\%) & $K$ (mean $\pm$ sd) & Peak & Final & Rel. &
+    Zero-gain (\%) & W/T/L vs.\ random & $p$ \\
+    \midrule
+\texttt{random} & 100 & 41.0 $\pm$ 10.6 & 42.0 & 42.0 & 1.00 & 52 & -- & -- \\
+\texttt{gray} & 100 & 23.0 $\pm$ 7.6 & 24.0 & 24.0 & 0.58 & 34 & 288/2/10 & $5\times10^{-72}$ \\
+\texttt{gray\_los} & 100 & 18.8 $\pm$ 7.1 & 19.8 & 19.8 & 0.47 & 23 & 291/0/9 & $5\times10^{-74}$ \\
+\textbf{\texttt{gray\_los\_A}} & 100 & \textbf{17.5 $\pm$ 4.8} & \textbf{18.5} & \textbf{18.5} & \textbf{0.44} & \textbf{18} & \textbf{300/0/0} & $1\times10^{-90}$ \\
+\texttt{gray\_dist} & 100 & 27.4 $\pm$ 8.1 & 28.4 & 28.4 & 0.69 & 40 & 276/2/22 & $5\times10^{-57}$ \\
+\texttt{most\_edge} \cite{meriaux2026control} & 100 & 24.4 $\pm$ 6.8 & 25.4 & 25.4 & 0.61 & 21 & 295/0/5 & $2\times10^{-80}$ \\
+\texttt{min\_dist} \cite{meriaux2026control} & 100 & 48.1 $\pm$ 8.6 & 49.1 & 49.1 & 1.22 & 36 & 22/23/255 & $2\times10^{-51}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{Overall results.}
+\cref{tab:main} summarises all policies.
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+  \item \textbf{Success.} Every policy reached complete coverage in all 300 instances, so success rate
+        does not separate them. This is what we expected, since no run hit a limit or ran out of
+        candidates (\cref{sec:feasibility}).
+  \item \textbf{One metric.} Under \cref{as:teleport}, peak and final agent counts are both exactly
+        $K+1$, so the three required metrics all reduce to $K$.
+  \item \textbf{Gray-LOS-A.} It needed $17.5$ deployments on average against $41.0$ for random, which
+        is $\sim$56\% fewer agents. It was better than random in \emph{all} 300 paired instances, and
+        its worst instance still used only 0.95 of random's deployments. At the map level, its mean
+        was lower than random's on 30 of 30 maps (sign test $p\approx1.9\times10^{-9}$).
+  \item \textbf{The other rules.} The plain gray rule already saved $\sim$42\%. The published
+        most-edge rule saved $\sim$39\%, but gray-LOS-A used fewer deployments than it in 83\% of
+        instances (13\% the other way, 4\% ties).
+\end{itemize}
+\cref{fig:relative} shows the whole distribution of the paired ratio, not only its mean.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{relative_steps.pdf}
+  \caption{Deployments needed by each policy divided by the deployments random needed on the
+  \emph{same} map, $x_d$ and seed. The scale is logarithmic, with 300 instances per violin and the
+  box marking the quartiles. Colours follow the policies: gray (blue), gray-LOS (violet), gray-LOS-A
+  (pink), gray/dist (yellow), most-edge (green), min-dist (orange). Values below the dashed line mean
+  fewer agents than random. The two gray-LOS variants sit lowest, and min-dist is the only rule that
+  is mostly worse than random.}
+  \label{fig:relative}
+\end{figure*}
+
+\paragraph{Where the agents go.}
+\cref{fig:waste} splits each policy's deployments into useful and zero-gain ones. More than half of
+random's deployments (52\%) revealed no new cell, \ie they went to corners whose surroundings were
+already seen. Per run, random wasted $\sim$21.4 agents. Removing ``gray behind a wall'' from the
+score (\cref{sec:design}) cut the waste from $\sim$7.9 (gray) to $\sim$4.3 (gray-LOS), and the
+adaptive radius cut it further to $\sim$3.1. This confirms that most of the gain comes from avoiding
+wasted agents: they account for $\sim$78\% of the gap between random and gray-LOS-A (18.3 of 23.5
+deployments). \cref{fig:coverage} shows the same effect over time. Gray-LOS-A reaches 90\% coverage
+after $\sim$9 deployments on average (random $\sim$21, most-edge $\sim$15) and 99\% after $\sim$13
+(random $\sim$36).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{useful_vs_wasted.pdf}
+  \caption{Mean deployments per run, split into deployments that revealed new cells (solid bar, in
+  each policy's colour) and zero-gain deployments (hatched, with the count shown). Wasted agents
+  account for $\sim$78\% of the gap between random (gray) and gray-LOS-A (pink). The rest comes from
+  needing fewer useful deployments.}
+  \label{fig:waste}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{coverage_curves.pdf}
+  \caption{Mean coverage $|F_t|/|W|$ against the number of deployments over 300 instances; a finished
+  run is held at 100\%. Random is dashed gray, gray-LOS-A is pink, and the other colours are as in
+  \cref{fig:relative}. Curves further to the left reach complete coverage with fewer agents.}
+  \label{fig:coverage}
+\end{figure}
+
+\paragraph{The two published rules in this setting.}
+Min-dist had the lowest peak agent count at every world size in \cite{meriaux2026control}. Here,
+however, it was \emph{worse} than random in 85\% of instances ($1.22\times$ on average). This is
+what we expected, since \cref{as:teleport} makes travel free. Min-dist fills the corners of rooms
+near $x_d$, which are already visible, and only reaches far rooms after it has run out of near
+corners. In \cite{meriaux2026control}, a step is a unit of \emph{motion}, so nearby targets save
+time. Here a step is a deployment, so that advantage disappears. For the same reason gray/dist,
+which divides the gray score by $1+d_t$, did worse than gray in 77\% of instances: preferring short
+paths only pulls the rule back towards seen space. Most-edge behaves better. Its zero-gain share
+(21\%) is close to gray-LOS, but it needs more useful deployments. This might suggest that counting
+how much of the \emph{known} boundary a corner can see is a weaker signal than counting the unknown
+space next to the corner. A corner in the middle of a large room can see a long frontier without
+being the best place to look \emph{past} it. These results were surprising to us, since in
+\cite{meriaux2026control} most-edge had the lowest final agent count. It must be noted that our
+most-edge is a re-implementation from the paper's description.
+
+\paragraph{Variability across random runs.}
+Random selection is noisy even when $x_d$ is held fixed. \cref{fig:randvar} shows 30 random seeds at
+one depot on each of six maps. The coefficient of variation of $K$ ranged from 11\% to 29\% per map,
+and on \code{dungeon\_12} alone $K$ ranged from 19 to 53. Over the full study, the mean per-map
+standard deviation of $K$ across seeds was 5.2 for random and 2.5 for gray-LOS-A. The heuristic's
+spread comes only from the changing $x_d$, because it is deterministic. Only 1 of the 180 random runs
+at a fixed depot (0.6\%) beat gray-LOS-A from that same depot. The corresponding share was 6\% for
+gray and 0\% for most-edge.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{random_variability.pdf}
+  \caption{Variability of random selection at a fixed deployment point (deployment seed 0) on six
+  maps. Gray dots are 30 random seeds. Each coloured diamond is one deterministic policy started from
+  the same $x_d$. Random occasionally gets lucky, but only min-dist (orange) sits inside random's
+  spread on every map.}
+  \label{fig:randvar}
+\end{figure}
+
+\paragraph{Cases where the heuristic is not better.}
+Gray-LOS-A was never worse than random. However, it is not the best rule on every map.
+\cref{fig:permap} and \cref{tab:permap} (Appendix) show that its mean is lowest or tied on 25 of the
+30 maps. Most-edge beat it clearly on \code{dungeon\_1465} (13.4 versus 18.6) and slightly on
+\code{dungeon\_12} and \code{1791}. Plain gray beat it slightly on \code{1829} and \code{2025}. Over all instances, most-edge used
+fewer deployments than gray-LOS-A 39 times out of 300, and gray did so 41 times. The earlier
+versions did lose to random:
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+  \item \textbf{gray} lost or tied 12 times. Typical cases are \code{dungeon\_498} (38 versus 25 with
+        seed~4) and \code{1634} (38 versus 31). In both, the thick-wall bias of \eqref{eq:gray} kept
+        pulling agents to corners against walls.
+  \item \textbf{gray-LOS} lost 9 times, 3 of them on \code{dungeon\_1072}. This is the second
+        limitation. Near the end of a run every candidate window can be fully known, so all scores
+        are zero and the rule degrades into its $-d_t$ tie-break, \ie min-dist. On
+        \code{dungeon\_12} (\cref{sec:impl}), this cost 11 consecutive zero-score deployments before
+        the last pocket (4.8\% of $W$) was found.
+\end{itemize}
+The adaptive radius removes this tail. It changes nothing while some candidate scores positive, and
+in practice gray-LOS-A was never worse than gray-LOS (equal in 88\% of instances, better in 12\%).
+However, a weaker form of the tail remains. Single unknown cells inside wall junctions still score~1,
+which explains the seven zero-gain deployments in the example run (two are shown in
+\cref{tab:trace}).
+
+\paragraph{Window size.}
+\cref{fig:ablation} shows that the window must be large enough to see past a corner but small enough
+to stay local. A $3\times3$ window ($r{=}1$) is nearly blind ($0.89\times$ random). $r{=}2$ and the
+pre-chosen $r{=}3$ are best, with overlapping 95\% confidence intervals ($0.57$ and $0.58$). Larger
+windows drift back towards random ($0.77$ at $r{=}7$), because distant unknown space says little
+about what one agent at $c$ will see. There was also no clear link between map size and relative
+gain: the Pearson correlation between $|W|$ and the per-map ratio was $|\rho|\le0.28$ for gray,
+most-edge and min-dist. The improvement is therefore not an artefact of a few large maps.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{ablation_radius.pdf}
+  \caption{Window-radius ablation for the gray score: mean ratio to random over 150 instances (blue,
+  with 95\% confidence intervals). The dotted green line is most-edge. Radii 2--3 work best, and the
+  curve is U-shaped.}
+  \label{fig:ablation}
+\end{figure}
+
+\paragraph{Limitations.}
+However, a few limits must be stated plainly:
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+  \item The maps all come from one generator (\code{divided\_world\_1}, $50\times50$), so the gains
+        may not transfer to very different geometry.
+  \item The adaptive rule was designed after one trace (see Protocol).
+  \item Agents teleport, so a rule that is good here may be poor when travel time matters, as the
+        min-dist result shows.
+  \item All checks are discrete, at deployment instants only.
+\end{itemize}
+
+\section{Conclusion}
+In Part~I, two labelled robots sharing $n$ vertices give $(n+1)!$ route pairs, and the minimum
+completion time is a min--max two-vehicle TSP whose exhaustive search is $\Theta(n\,(n+1)!)$. In
+Part~II, we showed that a simple local estimate of \emph{visible} unknown space is a strong
+corner-selection rule for CADENCE. Gray-LOS-A reached complete coverage with $\sim$56\% fewer agents
+than random and used fewer agents than random in every one of 300 paired instances. Its mean
+deployment count was also lower than that of both re-implemented published rules, although most-edge
+was better on 13\% of instances and on 3 maps. The ablation and the failure cases suggest two
+directions for future work. The first is to replace the window count with a full optimistic ray-cast
+of $F_W$ over unknown cells. The second is to add a travel-cost term only when motion is simulated,
+so that the rule can be compared fairly with min-dist under the full CADENCE motion model with
+deallocation.

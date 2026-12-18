@@ -1,0 +1,50 @@
+\section{Side-by-side comparison}
+\label{app:sbs}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{sidebyside_dungeon_483_seed_0.png}
+  \caption{Final frame of one side-by-side comparison (\code{dungeon\_483}, seed~0, same $x_d$ for all
+  policies). Each panel shows the final deployment for one rule, its rank, and its numbers of
+  deployments, agents and zero-gain deployments. The bottom chart plots coverage against
+  deployments, and the curves that reach 100\% furthest to the left used the fewest agents.
+  The animated versions are in the submission folder.}
+  \label{fig:sbs}
+\end{figure*}
+
+\section{Per-map results}
+\label{app:permap}
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{per_map.pdf}
+  \caption{Mean deployments per map (10 seeds), with maps sorted by random's mean. The shaded band is
+  random $\pm1$ standard deviation over seeds. Gray-LOS-A (pink) is lowest on most maps. The clearest
+  exception is \code{dungeon\_1465}, where most-edge is better.}
+  \label{fig:permap}
+\end{figure*}
+\input{tables/per_map.tex}
+
+\section{Setup and experiment commands}
+\label{app:repro}
+\paragraph{Setup.}
+The new files are \code{run\_experiments.py} (batch runs), \code{compare.py} (tables and
+side-by-side GIFs), \code{example\_trace.py} (per-decision scores) and
+\code{analysis/make\_figures.py}. One line was added to \code{requirements.txt}
+(\code{matplotlib}, used only for plots). The code was run with Python~3 on Windows~11:\\
+\code{python -m venv .venv; .venv\textbackslash Scripts\textbackslash Activate.ps1}\\
+\code{pip install -r requirements.txt; python prepare.py}
+
+\paragraph{Experiments.}
+The maps are the 30 supplied \code{worlds/divided\_world\_1/dungeon\_*.png}, and the seeds are $0$--$9$.
+Seed $k$ sets both the corner-selection RNG and the deployment point, so every policy starts from
+the same $x_d$ for a given (map, seed) pair. The step and agent limits are the defaults (1000 each)
+and were never reached.\\
+\code{python run\_experiments.py --name full --all-maps --seeds 0 1 2 3 4 5 6 7 8 9 --policies
+random gray gray\_los gray\_dist most\_edge min\_dist}\\
+\code{python run\_experiments.py --name full\_adapt --all-maps --seeds 0 1 2 3 4 5 6 7 8 9 --policies gray\_los\_adapt}\\
+\code{python run\_experiments.py --name ablation --all-maps --seeds 0 1 2 3 4 --policies gray\_r1 gray\_r2 gray gray\_r4 gray\_r5 gray\_r7}\\
+\code{python run\_experiments.py --name random\_var --maps 6 --seeds 0 ... 29 --deployment-seed 0 --policies random}\\
+\code{python example\_trace.py --heuristic gray\_los\_adapt --map-name dungeon\_12 --seed 0}\\
+\code{python analysis/make\_figures.py} \quad(all figures and tables in this report)\\
+\code{python compare.py --name showcase} \quad(side-by-side GIFs, \cref{fig:sbs})
+

@@ -1,0 +1,58 @@
+\documentclass[10pt,letterpaper,conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{figures/}}
+\newcommand{\ie}{i.e.,\ }
+\newcommand{\eg}{e.g.,\ }
+\newcommand{\code}[1]{\texttt{#1}}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{assumption}{Assumption}
+\newtheorem{remark}{Remark}
+\crefname{assumption}{Assumption}{Assumptions}
+
+\begin{document}
+
+\title{From Route Planning to Connected Coverage:\\
+Route Counting and Corner Selection for CADENCE}
+\author{\IEEEauthorblockN{Achal Patel}
+\IEEEauthorblockA{COMP 598 -- Assignment 2, McGill University}}
+\maketitle
+
+\begin{abstract}
+This report has two parts. In Part~I, the number of labelled route pairs for two robots that
+jointly inspect $n$ polygon vertices was derived to be $(n+1)!$, and the minimum mission completion
+time problem was written as a min--max two-vehicle routing MILP. In Part~II, the random
+corner-selection step of CADENCE was replaced with a family of observation-only scores. Our final
+rule, \emph{gray-LOS-A}, deploys the next agent at the valid corner with the most unknown cells in
+a small window that are not hidden behind an observed wall, and it widens the window only when
+every candidate scores zero. Over \input{tables/n_runs.tex}\unskip,
+all policies reached complete coverage, and gray-LOS-A needed \input{tables/headline.tex}\unskip.
+\end{abstract}
+
+\input{sections/part1}
+\input{sections/part2}
+\input{sections/results}
+
+\section*{Reproducibility and Notes}
+\input{sections/repro}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\appendices
+\input{sections/appendix}
+
+\end{document}

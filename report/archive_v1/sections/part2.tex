@@ -1,0 +1,227 @@
+% ============================================================
+\section{Part II: Corner Selection for CADENCE}
+\label{sec:part2}
+% ============================================================
+
+\subsection{Setting and notation}
+\label{sec:setting}
+We follow the notation of \cite{meriaux2025manet}. The world $W$ is a 4-connected set of free cells
+of a $50\times50$ binary image with a black outer border. The deployment point $x_d$ is modelled as
+a fixed pseudo-agent, and $A_t$ is the set of deployed agents after $t$ deployments. The observed
+region is $F_t=F_W(A_t\cup\{x_d\})$, where in the supplied simulator a cell is visible from an agent
+when the Bresenham raster segment between them is free in \emph{both} directions. From $F_t$ the
+controller also knows the observed walls $O_t$ (blocked 4-neighbours of $F_t$); every other cell is
+\emph{unknown}, $U_t=\{0,\dots,49\}^2\setminus(F_t\cup O_t)$. The candidate set $S_t$ contains
+the valid corners of \cite{meriaux2025manet} whose target cell is in $F_t$, is unoccupied, and is
+reached from $x_d$ by a 4-connected path inside $F_t$; $d_t(c)$ is the length of that shortest path.
+
+\begin{assumption}[Teaching-variant motion]
+\label{as:teleport}
+One CADENCE step deploys exactly one \emph{new} stationary agent at the selected target, existing
+agents never move, and there is no deallocation. Hence the number of steps to complete coverage
+$K$ equals the number of mobile agents, and the peak and final agent counts are both $K+1$
+(including the pseudo-agent $x_d$).
+\end{assumption}
+
+\cref{as:teleport} matters for the design. Travel through known free space costs nothing in this
+variant, so the only resource a selection rule can save is \emph{deployments}. A good rule therefore
+has to place each agent where it is likely to reveal the most hidden free space.
+
+\subsection{Heuristic design (Q2.1)}
+\label{sec:design}
+
+\paragraph{Reasoning.}
+Hidden free space can only exist where the map is still unknown, and a valid reflex corner is
+exactly where a corridor turns out of sight. An agent placed at $c$ sees cells close to $c$ first,
+so the amount of unknown space in a small neighbourhood of $c$ is a cheap proxy for the information
+gain of deploying there, in the spirit of frontier and next-best-view exploration
+\cite{yamauchi1997frontier,gonzalez2002nbv}. Let
+$B_r(c)=\{q:\lVert q-c\rVert_\infty\le r\}$ be the $(2r+1)\times(2r+1)$ window centred on $c$, clipped
+to the image.
+
+\paragraph{Gray (first version).}
+The first score simply counts unknown cells in the window:
+\begin{equation}
+  g_r(c)=\big|\,B_r(c)\cap U_t\,\big|,
+  \label{eq:gray}
+\end{equation}
+where $r=3$ (a $7\times7$ window, chosen before the full study and later checked in
+\cref{sec:results}). However, an early look at the traces showed a fundamental limitation of
+\eqref{eq:gray}. The interior of a thick wall and the area outside the border are never adjacent to
+$F_t$, so they stay in $U_t$ forever. A corner next to a thick wall therefore keeps a high score
+even when nothing can be revealed there, and such deployments add zero new cells.
+
+\paragraph{Gray-LOS (second version).}
+To remove this bias, an unknown cell only counts if no \emph{observed} wall blocks the straight
+raster line from $c$ to it. Unknown cells are treated optimistically as transparent, since the
+controller cannot know better:
+\begin{equation}
+  g^{\mathrm{LOS}}_r(c)=\Big|\big\{\,q\in B_r(c)\cap U_t \;:\;
+      \mathrm{LOS}\big(c,q;\,B_r(c)\setminus O_t\big)\big\}\Big|,
+  \label{eq:graylos}
+\end{equation}
+where $\mathrm{LOS}(a,b;P)$ is the simulator's own two-way Bresenham test restricted to the passable
+set $P$. Only $F_t$, $O_t$ and $U_t$ are read. The hidden map, the sensor and the visibility shelf
+are never accessed.
+
+\paragraph{Adaptive radius (final rule, gray-LOS-A).}
+A fixed window has a second limitation, which we found in the example trace of \cref{sec:impl}.
+Late in a run, every candidate window can be completely known, so $g^{\mathrm{LOS}}_3(c)=0$ for all
+$c\in S_t$, and the rule falls back on its tie-break. The final rule therefore picks the smallest
+radius in the fixed ladder $\mathcal R=(3,6,12,24,50)$ at which some candidate scores positive:
+\begin{equation}
+  r_t=\min\big\{\,r\in\mathcal R:\ \max_{c\in S_t} g^{\mathrm{LOS}}_r(c)>0\,\big\},
+  \label{eq:radius}
+\end{equation}
+where $r_t=50$ if no radius qualifies (the window then covers the whole image). While some
+candidate has visible unknown cells nearby, $r_t=3$ and the rule is identical to gray-LOS.
+
+\paragraph{Selection and tie-breaking.}
+The rule is deterministic and the seeded generator is not used. It returns the lexicographic maximum
+\begin{equation}
+  c_t=\operatorname*{arg\,lexmax}_{c=(x,y)\in S_t}\;
+     \big(\,g^{\mathrm{LOS}}_{r_t}(c),\;-d_t(c),\;-y,\;-x\,\big),
+  \label{eq:select}
+\end{equation}
+so ties are broken by the shorter known path from $x_d$, then by the smaller row $y$, then by the
+smaller column $x$. The last two keys make the order total, so the choice is unique and exactly
+reproducible. \cref{alg:graylos} gives the pseudocode.
+
+\begin{algorithm}[t]
+\caption{Gray-LOS-A corner selection (one CADENCE decision)}
+\label{alg:graylos}
+\begin{algorithmic}[1]
+\Require $S_t\neq\emptyset$, observed free $F_t$, observed walls $O_t$, distances $d_t$
+\Function{Score}{$c,r$}
+  \State $P \gets B_r(c)\setminus O_t$ \Comment{passable cells in window}
+  \State \Return $|\{q\in B_r(c)\setminus(F_t\cup O_t):\mathrm{LOS}(c,q;P)\wedge\mathrm{LOS}(q,c;P)\}|$
+\EndFunction
+\For{$r\in(3,6,12,24,50)$} \Comment{adaptive radius \eqref{eq:radius}}
+  \If{$\max_{c\in S_t}\Call{Score}{c,r}>0$} \textbf{break} \EndIf
+\EndFor
+\State $best \gets \bot$
+\For{$c=(x,y)\in S_t$}
+  \State $key \gets (\Call{Score}{c,r},\,-d_t(c),\,-y,\,-x)$ \Comment{cached}
+  \If{$best=\bot$ \textbf{or} $key>best.key$} $best\gets(c,key)$ \EndIf
+\EndFor
+\State \Return $best.c$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Variants and published baselines.}
+To check whether the design choices actually matter, four more rules were implemented through the
+same interface, all with the tail tie-break $(-y,-x)$:
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+  \item \textbf{gray} \eqref{eq:gray}, tie-break $-d_t$ (the first version above);
+  \item \textbf{gray/dist}: $g_r(c)/(1+d_t(c))$, tie-break larger $g_r$. This tests whether
+        preferring nearby corners helps when travel is free;
+  \item \textbf{min-dist} \cite{meriaux2026control}: $\min d_t(c)$. There is no deallocation here, so
+        only the distance to $x_d$ remains from the original definition;
+  \item \textbf{most-edge} \cite{meriaux2026control}: the number of frontier cells $E_t=\{f\in F_t:
+        \exists$ 4-neighbour $\in U_t\}$ with two-way LOS to $c$ through $F_t$, tie-break $-d_t$.
+\end{itemize}
+The two published rules were re-implemented from their description in \cite{meriaux2026control},
+because no code was available. It must be noted that the distance and frontier details above are our
+reading of that description. Per decision, gray costs $O(|S_t|r^2)$, gray-LOS $O(|S_t|r^3)$ (the adaptive version pays for a
+larger $r$ only in the rare zero-score case), and
+most-edge $O(|S_t|\,|E_t|\,D)$ for a map of diameter $D$.
+
+\subsection{Implementation (Q2.2)}
+\label{sec:impl}
+The simulator \code{main\_algo/CADENCE.py} was left unchanged. Its only policy call is
+\code{selected = selection(candidates, observation, rng)} (line~71), where \code{selection} is
+\code{random\_corner} for \code{--policy random} and \code{choose\_corner} for
+\code{--policy student}. All new code lives in \code{main\_algo/corner\_selection.py}:
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+  \item \code{random\_corner} is kept byte-for-byte as the baseline;
+  \item \code{choose\_corner} looks up the active rule in a \code{HEURISTICS} table (set by
+        \code{run\_experiments.py}, or by the \code{CADENCE\_HEURISTIC} environment variable for
+        single runs; the default is \code{gray\_los\_adapt}) and returns $\max$ over \code{candidates} of its key;
+  \item each rule is a key function built only from the \code{Observation} record (\code{observed\_free},
+        \code{observed\_walls}, \code{distances}, image size). The LOS test reuses the pure function
+        \code{common.geometry.line\_clear} on observed cells, which is the same raster rule the
+        simulator uses.
+\end{itemize}
+The inputs $F_t$, $O_t$, $S_t$ and $d_t$ are produced by the simulator in \code{Sensor.observe}
+before the call. $F_t$ is the union of the precomputed visibility sets of all agents, $O_t$ is the
+set of blocked 4-neighbours of $F_t$, $S_t$ keeps the valid targets in $F_t$ that are unoccupied and
+BFS-reachable inside $F_t$, and $d_t$ is that BFS distance from $x_d$. Three helper scripts were
+added: \code{run\_experiments.py} (batch runs), \code{compare.py} (tables and side-by-side GIFs) and
+\code{example\_trace.py} (per-decision scores).
+
+\paragraph{Example execution.}
+\cref{fig:trace} shows one execution of gray-LOS-A on \code{dungeon\_12} with seed~0. Early on,
+$|S_t|$ is small and the chosen corner (star) is at the end of the only corridor, where most of the
+window is still unknown. As the map fills in, $|S_t|$ grows to \input{tables/trace_maxS.tex}\unskip{}
+candidates, the scores flatten, and the rule moves to the remaining pockets of unknown space. At decision~21 every $7\times7$ score is zero, the radius grows to $r_t=6$, and the star jumps to the last hidden pocket (4.8\% of $W$), which completes coverage. Without the adaptive radius, the same run (plain gray-LOS) spent 11 consecutive zero-score deployments near $x_d$ before finding that pocket, and needed 32 deployments instead of 21.
+\cref{tab:trace} lists the first decisions.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{trace_graylos.pdf}
+  \caption{Example execution of gray-LOS-A on \code{dungeon\_12}, seed~0. Teal is $F_t$, black is
+  $O_t$, gray is $U_t$. Candidates in $S_t$ are coloured by their score $g^{\mathrm{LOS}}_{r_t}$
+  (one shared scale), orange dots are deployed agents, the red square is $x_d$, and the star is the
+  selected corner $c_t$. The selected corner moves from the corridor end to the remaining unknown
+  pockets as the score landscape flattens. In the last panel, all $7\times7$ scores are zero, so the window grows ($r_t=6$) and reaches the final pocket.}
+  \label{fig:trace}
+\end{figure*}
+
+\begin{table}[t]
+  \centering
+  \caption{First decisions of the run in \cref{fig:trace}: number of candidates, chosen corner,
+  its score and the runner-up score, known distance $d_t$, and cells revealed by the deployment.}
+  \label{tab:trace}
+  \small
+  \input{tables/trace_table.tex}
+\end{table}
+
+\paragraph{Reproducing a run.} From the code folder, with the virtual environment active:\\
+\code{python main\_algo/CADENCE.py --policy random --seed 0 --deployment-seed 0}\\
+\code{python main\_algo/CADENCE.py --policy student --seed 0 --deployment-seed 0}\\
+Here \code{student} runs gray-LOS-A by default. The full experiment commands are listed in
+Appendix~\ref{app:repro}.
+
+\subsection{Feasibility and correctness (Q2.3)}
+\label{sec:feasibility}
+
+\paragraph{Target selection versus movement.}
+These two steps are separate. The heuristic only \emph{selects} $c_t$ from $S_t$. The simulator then
+\emph{deploys} a new agent there by teleportation (\cref{as:teleport}). No path is executed, and the
+constraints are checked only at discrete deployment events, not in continuous time.
+
+\paragraph{Reachability.}
+A corner enters $S_t$ only if it is in \code{distances.keys()}, \ie a BFS inside $F_t$ from $x_d$
+reaches it. Any $c_t\in S_t$ is therefore reachable through currently known free space, and $d_t(c_t)$
+is a valid path length for a real robot. The heuristic cannot add a target, because the simulator
+rejects any output with \code{selected not in candidates} (or one that is not a tuple) by raising a
+\code{ValueError} \emph{before} the deployment happens. If $S_t=\emptyset$ before complete coverage,
+or if the step or agent limit is reached, the run stops with status \code{no\_eligible\_corners},
+\code{step\_limit} or \code{agent\_limit} and counts as a failure. None of the 2100 runs ended this
+way.
+
+\paragraph{Connectivity.}
+After placing the new agent, the simulator asserts that it has two-way LOS with at least one earlier
+agent or $x_d$, and raises a \code{RuntimeError} otherwise. This check can never fire for a member of
+$S_t$. Every $c\in S_t$ lies in $F_t$, so it is visible from some $a\in A_t\cup\{x_d\}$, and the raster
+visibility relation is symmetric by construction. The new agent therefore attaches to the connected
+graph $G(A_t\cup\{x_d\})$, and connectivity holds by induction for \emph{any} selection rule. This is
+the argument of \cite{meriaux2025manet} (Prop.~1/Thm.~1), and it does not depend on our score.
+
+\paragraph{Coverage preservation.}
+Agents never move or disappear, so $F_{t+1}\supseteq F_t$. The simulator also asserts this after
+every step.
+
+\paragraph{What is ours and what is inherited.}
+Connectivity and monotone coverage follow from CADENCE for every rule that picks from $S_t$, including
+random. In this simulator they are also enforced by the code checks above (\code{CADENCE.py},
+lines 81--86). Termination is immediate, because each step occupies a new target from a finite set.
+Complete coverage and the bound of $M_{valid}=n/2+h-2$ agents (with $n$ the number of world corners and
+$h$ the number of holes, not the $n$ of Part~I) are proved for continuous orthogonal worlds
+\cite{meriaux2025manet}. In this raster simulator, complete coverage was observed in all 2100 runs
+but not proved. Our code adds only two properties: the rule reads observed information only, and it is a
+deterministic function of $(F_t,O_t,S_t,d_t)$, so every run is exactly reproducible. We do not claim
+optimality. Gray-LOS-A is a greedy one-step proxy, and its estimate is optimistic, because unknown
+cells are treated as transparent. However, all of these guarantees hold only in the discrete raster
+model, at deployment instants. If agents had to drive to $c_t$, maintaining LOS \emph{along} the
+path would be a separate motion-planning question that this variant does not simulate.

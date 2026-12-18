@@ -1,0 +1,19 @@
+% side-by-side frame (appendix figure), declared here so it tops the page where the appendix starts
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.78\textwidth]{v2_sidebyside_dungeon_483_seed_0_maps.png}
+  \caption{Final frame of the five policies on \code{dungeon\_483}, seed~0, from the same start
+  point. Animated versions are in the submission folder.}
+  \label{fig:sbs}
+\end{figure*}
+
+\section{Conclusion}
+
+Scoring a corner by the unknown cells its rays can reach, plus the frontier it can certainly see,
+cut the agents needed \textbf{from 41.0 to 15.2} and never did worse than random in 300 runs. It is still a greedy rule, tested only with agents that teleport. The next step I would take is to replace the flat
+$0.3$ with a chance learned from what walls usually do in these maps, without the sensor trick of
+\cref{sec:quirk}.
+
+\emph{A closing note.} This course was amazing, and I really enjoyed working on this project. I
+was auditing the class and was not being graded, so I took my time to produce a result I am proud
+of, rather than doing it simply for the grade and the credit.

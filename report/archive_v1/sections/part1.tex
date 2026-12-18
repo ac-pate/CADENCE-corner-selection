@@ -1,0 +1,112 @@
+% ============================================================
+\section{Part I: Two-Robot Route Complexity}
+\label{sec:part1}
+% ============================================================
+
+Let $V=\{v_1,\dots,v_n\}$ be the polygon vertices and $v_0$ the shared depot ($v_0\notin V$).
+A \emph{route} of robot $R_r$ is an ordered sequence $\pi_r=(\pi_r(1),\dots,\pi_r(k_r))$ of distinct
+vertices; it is executed as $v_0\to\pi_r(1)\to\dots\to\pi_r(k_r)\to v_0$, which is $k_r+1$ legs when
+$k_r\ge 1$ and zero legs when $k_r=0$. A \emph{route pair} $(\pi_1,\pi_2)$ is feasible when the two
+sequences partition $V$, \ie every vertex appears in exactly one of them, exactly once.
+
+\subsection{Unrestricted division (Q1.1)}
+\label{sec:q11}
+
+\paragraph{Counting by the size of $R_1$'s share.}
+Fix $k=|\pi_1|\in\{0,\dots,n\}$. There are $\binom{n}{k}$ ways to choose which vertices $R_1$ inspects
+(the rest go to $R_2$), $k!$ orders for $R_1$ and $(n-k)!$ orders for $R_2$. These three choices are
+independent and every choice produces a different labelled route pair, so
+\begin{equation}
+  \begin{aligned}
+  N(n)&=\sum_{k=0}^{n}\binom{n}{k}\,k!\,(n-k)!=\sum_{k=0}^{n} n!\\
+      &=(n+1)\,n!=(n+1)!\,,
+  \end{aligned}
+  \label{eq:count}
+\end{equation}
+The two extreme terms ($k=0$ and $k=n$) are the $2\cdot n!$ pairs where one robot stays at the depot.
+
+\paragraph{A bijection that confirms \eqref{eq:count}.}
+Write $R_1$'s route, then a separator $\mid$, then $R_2$'s route. This gives a permutation of the
+$n+1$ distinguishable symbols $\{v_1,\dots,v_n,\mid\}$, and every such permutation decodes back to
+exactly one route pair (the symbols before $\mid$ are $\pi_1$, the ones after it are $\pi_2$). Hence
+the map is a bijection and $N(n)=(n+1)!$. Swapping the labels $R_1\leftrightarrow R_2$ maps one pair
+to a different pair, which is consistent with the robots being distinguishable. Direct enumeration
+agrees for small cases: $N(1)=2$ and $N(2)=6$ (two pairs with $R_1$ empty, two with a 1--1 split, two with $R_2$ empty).
+
+\paragraph{Cost of exhaustive enumeration.}
+Listing every route pair touches $(n+1)!$ objects, and evaluating one pair (summing its $n+2$ legs
+at most) costs $\Theta(n)$. A naive enumerator therefore runs in
+\begin{equation}
+  T_{\text{enum}}(n)=\Theta\big(n\,(n+1)!\big)=\Theta\big(n^2\, n!\big),
+\end{equation}
+and even with an amortised $O(1)$ update per pair (\eg Heap's algorithm on the $n+1$ symbols with
+incremental leg costs) the bound cannot fall below $\Omega((n+1)!)$, because each pair must at least be
+generated. By Stirling, $(n+1)!\sim\sqrt{2\pi n}\,(n+1)\,(n/e)^n$, so the growth is super-exponential:
+$n=10$ already gives $\approx4.0\times10^{7}$ pairs and $n=15$ gives $\approx2.1\times10^{13}$.
+
+\subsection{Optimal two-robot route planning (Q1.2)}
+\label{sec:q12}
+
+The problem is a min--max (makespan) two-vehicle travelling-salesman problem with a common depot
+\cite{franca1995mtsp,bektas2006mtsp}. Let $N=\{0,1,\dots,n\}$ index $\{v_0\}\cup V$, let $R=\{1,2\}$,
+and let $c_{ij}=\lVert p_i-p_j\rVert_2/s$ be the travel time of leg $i\to j$ at the common speed $s$
+($c_{ij}=c_{ji}$, triangle inequality holds).
+
+\paragraph{Decision variables.}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt]
+  \item $x_{ijr}\in\{0,1\}$: robot $r$ travels the leg $i\to j$ ($i\neq j$, $i,j\in N$);
+  \item $y_{ir}\in\{0,1\}$: vertex $i\in V$ is assigned to robot $r$ (answers question (i));
+  \item $z_r\in\{0,1\}$: robot $r$ leaves the depot at all ($z_r=0$ means zero legs);
+  \item $u_{i}\in[1,n]$: position of vertex $i$ in its robot's route (orders the visits, question (ii));
+  \item $T\ge 0$: the mission completion time.
+\end{itemize}
+
+\paragraph{Formulation.}
+{\small
+\begin{align}
+  &\min_{x,y,z,u,T}\ T \quad\text{subject to} \label{eq:obj}\\
+  &T \ge \textstyle\sum_{i\in N}\sum_{j\in N\setminus\{i\}} c_{ij}\,x_{ijr},
+      \quad \forall r\in R, \label{eq:makespan}\\
+  &\textstyle\sum_{r\in R} y_{ir}=1, \quad \forall i\in V, \label{eq:assign}\\
+  &\textstyle\sum_{j\neq i} x_{ijr} = \sum_{j\neq i} x_{jir} = y_{ir},
+      \quad \forall i\in V,\, r\in R, \label{eq:degree}\\
+  &\textstyle\sum_{j\in V} x_{0jr} = \sum_{j\in V} x_{j0r} = z_r,
+      \quad \forall r\in R, \label{eq:depot}\\
+  &y_{ir}\le z_r, \quad \forall i\in V,\, r\in R, \label{eq:use}\\
+  &u_i-u_j+n\,x_{ijr}\le n-1, \quad \forall i\neq j\in V,\, r\in R, \label{eq:mtz}\\
+  &x_{ijr},y_{ir},z_r\in\{0,1\},\ \ 1\le u_i\le n,\ \ T\ge0, \nonumber
+\end{align}}%
+
+Constraint \eqref{eq:makespan} makes $T$ an upper bound on each robot's return time
+$T_r=\sum c_{ij}x_{ijr}$, so at the optimum $T^\star=\max(T_1,T_2)$, which is exactly the completion
+time defined in the assignment. \eqref{eq:assign} visits every vertex once and by one robot;
+\eqref{eq:degree} lets a robot enter and leave a vertex only if it owns it; \eqref{eq:depot}--\eqref{eq:use}
+make a used robot leave and re-enter the depot exactly once, while an unused robot keeps all its
+$x_{ijr}=0$ (zero legs, $T_r=0$). The Miller--Tucker--Zemlin constraints \eqref{eq:mtz}
+\cite{mtz1960} remove sub-tours that avoid the depot, so each robot's arcs form one closed tour
+through $v_0$; the values $u_i$ then give the visiting order. The model has $O(n^2)$ binary variables
+and $O(n^2)$ constraints. Robots may receive any number of vertices, including none, as required.
+
+\paragraph{Worst-case cost of an exact solution by exhaustive search.}
+Brute force enumerates the $(n+1)!$ route pairs of \S\ref{sec:q11}, computes $\max(T_1,T_2)$ for each
+in $\Theta(n)$ and keeps the minimum, so it costs $\Theta(n\,(n+1)!)$ time and $O(n)$ memory. Two
+symmetries shrink the constant but not the order: reversing a route leaves its length unchanged
+(symmetric $c_{ij}$), and swapping the equal-speed robots leaves $\max(T_1,T_2)$ unchanged. Costs
+therefore fall into classes of up to four pairs, which leaves at most $\approx(n+1)!/4$ distinct
+costs, still $\Theta((n+1)!)$. Seen as a search over the assignment alone, there are $2^n$ splits, but
+each split still hides two TSPs with $k!$ and $(n-k)!$ orders. An exact dynamic program is far cheaper
+than enumeration but still exponential. Held--Karp \cite{heldkarp1962} gives the optimal single-robot
+tour cost $C(S)$ for every subset $S\subseteq V$ in $O(n^2 2^n)$, after which
+$T^\star=\min_{S\subseteq V}\max\{C(S),C(V\setminus S)\}$ needs only $O(2^n)$ more work.
+
+The problem is NP-hard, because any TSP instance reduces to it. Take a TSP instance on
+$P\cup\{v_0\}$, add a mirror copy of $P$ reflected through $v_0$, and stretch the two copies far apart.
+An optimal solution then sends one robot to each copy, so its makespan equals the optimal TSP tour
+length \cite{franca1995mtsp}. Hence no polynomial exact method is expected unless P$=$NP, and the MILP
+can be solved by branch-and-cut for moderate $n$ and by heuristics beyond that.
+
+\paragraph{What is proved and what is assumed.}
+The count \eqref{eq:count}, the bijection and the enumeration bounds are proved above. The MILP is a
+standard correct model under the stated assumptions: Euclidean (hence symmetric) $c_{ij}$, equal
+constant speeds, and no waiting or collisions. Constraint \eqref{eq:use} is implied by
+\eqref{eq:degree}, \eqref{eq:depot} and \eqref{eq:mtz}, but it was kept for readability.

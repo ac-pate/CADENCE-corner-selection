@@ -1,0 +1,92 @@
+\section{Implementation and Feasibility}
+\label{sec:impl}
+
+\subsection{Implementation Details (Q2.2)}
+
+
+\textbf{Where the rule is called.} The simulator is unchanged. Its main loop asks for a corner
+in exactly one place, and that call receives the candidate list, the current observation and the
+random generator. With the \emph{random} policy the call goes to the supplied random pick, which is kept untouched as the baseline. With the \emph{student} policy it goes to the new selection function, which
+returns the candidate with the highest score. All of the new code is in one file,
+\code{corner\_selection.py}.
+
+\textbf{Inputs.} The simulator builds the inputs before each call. The seen free cells are
+everything any agent has line of sight to. The seen walls are the blocked cells that touch a seen
+free cell. The distance $d(c)$ is the shortest known path from the start point to $c$ through seen
+free cells. The candidates are the corners that are seen, unoccupied and reachable.
+
+\textbf{How the score is computed.} One decision takes four steps.
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+  \item Turn the observation into three yes/no grids over the $50\times50$ map: \emph{seen free},
+        \emph{seen wall} and \emph{unknown}.
+  \item For a corner $c$, list the cells on the straight grid line from $c$ to every other cell,
+        and on the line back. This is the same line rule the simulator uses to decide what an agent
+        sees. The lists depend only on the map size, so they are computed once per corner and reused.
+  \item \emph{Ray part.} For every unknown cell, skip it if a seen wall is on either line.
+        Otherwise count the unknown cells in front of it and add $0.3$ to that power.
+  \item \emph{Frontier part.} Find the seen free cells that touch an unknown cell, keep those whose
+        lines to $c$ cross seen free cells only, and add how many there are.
+\end{enumerate}
+
+\textbf{Reproducing one run.} The two commands below run the baseline and the new rule from the same
+start point. Appendix~\ref{app:repro} has the full set.
+\begin{lstlisting}
+python main_algo/CADENCE.py --policy random  --seed 0
+python main_algo/CADENCE.py --policy student --seed 0
+\end{lstlisting}
+
+\textbf{Example run.} \Cref{fig:trace} shows the rule on one map. The chosen corner (star) moves as
+the map is revealed: first a corner three cells from the start that opens the corridor, then the
+far end of a side corridor, then the top of the area it has opened, and last the one pocket still
+hidden. The run needs \textbf{11 deployments, and every one of them reveals new cells}. Random
+needs 44 from the same start.
+
+% results figure (Sec. V), declared here so it lands on the page where the results start
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\columnwidth]{v2_relative.pdf}
+  \caption{Deployments divided by random's on the same map and start point (300 runs each, log
+  scale, median printed). Below the dashed line means fewer agents than random.}
+  \label{fig:relative}
+\end{figure}
+
+\subsection{Feasibility and Correctness (Q2.3)}
+
+The rule only \emph{chooses} a corner from the candidate list. The simulator does the deployment and
+runs all the checks, so the guarantees in \cref{tab:feas} hold for any rule that picks from that
+list, the random one included.
+
+\begin{table}[t]
+  \centering
+  \caption{Why every choice the rule makes is feasible.}
+  \label{tab:feas}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{0.22\columnwidth}p{0.74\columnwidth}@{}}
+    \toprule
+    Requirement & Why it holds \\
+    \midrule
+    \raggedright Reachable target & A corner is a candidate only if a path through seen free cells
+      joins it to the start point. \\
+    \addlinespace
+    \raggedright Valid target & If a rule returns anything outside the candidate list, the
+      simulator stops with an error before deploying. If no candidate is left before the map is
+      covered, the run counts as a failure. Neither happened in any run. \\
+    \addlinespace
+    \raggedright Line-of-sight link & A candidate is a seen cell, so some agent already sees it,
+      and line of sight works both ways. The new agent is linked on arrival. The simulator checks
+      this after every deployment. \\
+    \addlinespace
+    \raggedright Coverage never shrinks & Agents never move or leave, so the seen area can only
+      grow. The simulator checks this too. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{What comes from CADENCE and what is added.} The link and the non-shrinking coverage
+are properties of CADENCE, not of the rule. Complete coverage is proved in the paper for continuous
+worlds~\cite{meriaux2025manet}; on these grid maps it was only \emph{observed}, in every run. The new code adds two things: it reads observed information only, never the hidden map, and it is deterministic.
+The rule is greedy, meaning it looks one deployment ahead, so no claim of optimality is made.
+
+\textbf{Discrete-step caveat.} Agents are placed by teleport, and the checks run only at the moment
+of each deployment. No path is driven, so \emph{nothing here shows that line of sight would hold
+while a robot travels to its corner}.

@@ -1,0 +1,110 @@
+\section{Part II: Proposed Heuristic (Q2.1)}
+\label{sec:heuristic}
+
+\begin{table}[t]
+  \centering
+  \caption{The three versions of the rule. Mean deployments over the same 300 runs
+  (random: 41.0).}
+  \label{tab:versions}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{0.25\columnwidth}p{0.32\columnwidth}p{0.27\columnwidth}r@{}}
+    \toprule
+    Version & What it scores & What went wrong & Mean \\
+    \midrule
+    \raggedright\code{gray} & Unknown cells in a $7\times7$ window around the corner. &
+      Counts cells inside thick walls. Lost or tied with random in 12 runs. & 23.0 \\
+    \addlinespace
+    \raggedright\code{gray\_los\_wide} & Same, but only cells with no seen wall in between. The
+      window widens when every score is zero. & Still local, and treats every unknown cell as free: 3.1
+      wasted deployments per run. & 17.5 \\
+    \addlinespace
+    \raggedright\code{ray\_frontier} & \cref{eq:score}: rays over the whole map, $\times0.3$ per
+      unknown cell crossed, plus the frontier cells in view. & Still wastes about one deployment per run, and is slower to compute. See \cref{sec:results} for more. &
+      \textbf{15.2} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The supplied simulator places one new agent per step on a \emph{candidate corner}. Agents are never
+moved or removed afterwards, and they do not travel. All of that was kept as given. The number of
+steps is therefore the number of agents, and the only thing a selection rule can save is
+deployments.
+
+\textbf{Overview.} The next agent goes to the corner that is likely to see the most cells
+nobody has seen yet. An agent sees a cell if the straight grid line between them is free. So the
+score sends a ray from the corner to every unknown cell, and separately counts how much of the edge
+of the seen area the corner looks onto (\cref{fig:how}).
+
+% example-run figure (Sec. IV), declared here so it lands on the page of that section
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.94\textwidth]{v2_trace.pdf}
+  \caption{Four decisions of one \code{ray\_frontier} run (map \code{dungeon\_12}, seed~0). The best corner changes every time the map grows.}
+  \label{fig:trace}
+\end{figure*}
+
+\textbf{What the rule uses.} Only the current observation: the cells seen free, the wall cells seen,
+and the known path length $d(c)$ from the start point to each candidate $c$. Every other cell is
+\emph{unknown}. The hidden map is never read.
+
+\textbf{Score.} For a candidate corner $c$,
+\begin{equation}
+  S(c)=\underbrace{\sum_{u\in U(c)} 0.3^{\,k(c,u)}}_{\text{ray part}}
+       \;+\;\underbrace{\big|F(c)\big|}_{\text{frontier part}} .
+  \label{eq:score}
+\end{equation}
+\emph{The ray part is a guess.} $U(c)$ is the set of unknown cells with no \emph{seen} wall on the
+line between $c$ and the cell, checked in both directions. $k(c,u)$ is the number of unknown cells
+that line crosses before it reaches $u$. A cell right at the edge of the seen area counts 1, the
+one behind it $0.3$, the next $0.09$. \textbf{Any unknown cell on the way may turn out to be a
+wall, so deeper cells are worth less.}
+
+\emph{The frontier part is a certainty.} A \emph{frontier cell} is a seen free cell with at least
+one unknown neighbour. $F(c)$ is the set of frontier cells that $c$ sees through seen free cells
+only. Those lines are known to be clear, so an agent at $c$ will look across that edge for sure.
+
+The two parts cover for each other. The ray part alone can favour a corner that faces a lot of
+unknown space but may be looking at the inside of a wall. The frontier part alone ignores how much
+could lie beyond the edge.
+
+\textbf{Selection and tie-breaking.} The candidate with the largest $S(c)$ is picked. Ties go to the
+shorter known path $d(c)$, then the smaller row $y$, then the smaller column $x$. The rule is
+deterministic and does not use the random generator, so a run is exactly repeatable.
+
+\textbf{How I got here.} \Cref{tab:versions} lists the three versions. Each one fixes the main
+failure I saw in the traces of the one before. \code{ray\_frontier} is where the rays come in: the
+window of the first two versions is replaced by rays over the whole map, discounted for each
+unknown cell on the way, plus the edge cells the corner can certainly see. I picked the discount $0.3$ and the weight 1 on the frontier part from a grid test, described next. I also tried a fourth
+version that weights each frontier cell by viewing angle. It reached 13.9, but with three tuned
+constants, so I kept the simpler rule.
+
+\textbf{Hyperparameter selection.} The score has two constants: the \emph{discount} applied for
+each unknown cell a ray crosses, and the \emph{weight} on the frontier part. \Cref{tab:const} gives
+the mean deployments for a grid of both on 10 of the 30 maps, with 5 start points each (49 paired
+runs). Discounting matters most: with no discount at all the ray part alone needs 22.3
+deployments, and 20.0 with a discount of $0.8$. Adding the frontier part saves about one more
+deployment at every discount. Between $0.2$ and $0.4$ the result is nearly flat, so the rule is not
+sensitive to the exact value. A discount of $0.3$ gave the best row. There, weights $0.5$ and 1 are
+tied, and 1 was kept because it needs no explanation. These 10 maps are part of the 30 used in
+\cref{sec:results}.
+
+\begin{table}[t]
+  \centering
+  \caption{Mean deployments for each discount and frontier weight (10 maps, 49 runs). The
+  submitted setting is in bold.}
+  \label{tab:const}
+  \footnotesize
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+             & \multicolumn{4}{c}{Frontier weight} \\
+    \cmidrule(l){2-5}
+    Discount & 0 & 0.25 & 0.5 & 1 \\
+    \midrule
+    0.1 & 16.9 & 15.7 & 15.5 & 16.0 \\
+    0.2 & 16.9 & 15.4 & 15.2 & 15.9 \\
+    0.3 & 16.6 & 15.2 & 15.1 & \textbf{15.2} \\
+    0.4 & 16.8 & 15.8 & 15.5 & 15.6 \\
+    0.5 & 17.3 & 16.4 & 15.4 & 15.6 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

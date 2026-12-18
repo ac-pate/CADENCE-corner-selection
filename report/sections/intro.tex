@@ -1,0 +1,29 @@
+\begin{abstract}
+This report covers both parts of Assignment~2. Part~I counts the ways two robots can share the
+inspection of $n$ polygon vertices, which is $(n+1)!$, and states the fastest joint mission as a
+min--max problem. Part~II replaces the random choice of where CADENCE places its next agent
+with a scoring rule, \code{ray\_frontier}, that prefers the corner likely to see the most
+unexplored cells. Over 300 paired runs on 30 maps it needed 15.2 deployments on average against
+41.0 for random ($-63\%$), and fewer in every run. The report also covers where the rule loses, and a faster rule that was left out because it depends on a quirk of the simulator.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+CADENCE~\cite{meriaux2025manet} explores an unknown map with a team of agents that must stay in
+line of sight of each other. In the version supplied for this assignment, one new agent is placed
+per step on a \emph{candidate corner}, and the starter code picks that corner at random. A random
+pick wastes agents: about half of them land where they reveal nothing new. Part~II asks for a
+better way to pick. Part~I is a separate warm-up on counting and planning routes for two inspection
+robots.
+
+The answer given here to Part~II is a score called \code{ray\_frontier}, shown in \cref{fig:how}. For every
+candidate corner it asks one question: \emph{how many cells that nobody has seen yet would an agent
+here probably see?} It answers with a guess (rays sent into the unknown area, worth less the deeper
+they go) plus a certainty (the edge of the explored area that the corner looks onto). The corner
+with the highest score gets the next agent.
+
+The rest of the report follows the handout. \Cref{sec:part1} answers Part~I. \Cref{sec:heuristic}
+defines the rule and how it was arrived at, and \cref{sec:impl} covers the code and why every
+choice is feasible. \Cref{sec:results} describes the tests and what they showed, including the cases where the rule is not the best one. \Cref{sec:quirk} is about a rule that scores better
+and that was not submitted.

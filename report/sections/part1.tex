@@ -1,0 +1,50 @@
+\section{Part I: Two-Robot Route Planning}
+\label{sec:part1}
+
+Two robots $R_1$ and $R_2$ start at a shared depot $v_0$, inspect the vertices $v_1,\dots,v_n$
+between them, and return to $v_0$. Each vertex is inspected once, by one robot. A \emph{route pair}
+is an ordered visiting list for $R_1$ and one for $R_2$ that together use every vertex exactly once.
+The robots are treated as labelled, and a list and its reverse as two different routes.
+
+\subsection{Number of route pairs (Q1.1)}
+\label{sec:q11}
+
+\textbf{There are $(n+1)!$ route pairs.} Write $R_1$'s list, then a bar, then $R_2$'s list, for
+example $v_3\,v_1\mid v_2$. This is an arrangement of $n+1$ different symbols (the $n$ vertices and
+the bar), and every such arrangement reads back as exactly one route pair. Nothing before the bar
+means $R_1$ stays at the depot. The count is therefore the number of arrangements, $(n+1)!$.
+For $n=2$ this gives the six pairs $12|$, $21|$, $1|2$, $2|1$, $|12$ and $|21$.
+
+\textbf{Enumeration cost.} Each of the $(n+1)!$ pairs has to be written out, and one pair has $n$
+vertices in it, so listing them all takes $\Theta(n\,(n+1)!)$ time. That is about
+$4.0\times10^{7}$ pairs for $n=10$ and $2.1\times10^{13}$ for $n=15$, so listing stops being
+practical very quickly.
+
+\subsection{Min--Max Problem Formulation (Q1.2)}
+\label{sec:q12}
+
+The mission is over when the \emph{slower} robot is back at the depot. A good plan therefore makes
+the longer of the two tours as short as possible. Let $c(a,b)$ be the travel time between two
+points, which is their straight-line distance divided by the common speed. A robot with the list
+$\sigma=(s_1,\dots,s_m)$ drives from the depot to $s_1$, through the list, and back, which takes
+\begin{equation}
+  T(\sigma)=c(v_0,s_1)+\sum_{i=1}^{m-1}c(s_i,s_{i+1})+c(s_m,v_0),
+  \label{eq:tour}
+\end{equation}
+with $T=0$ for an empty list. If $\mathcal{P}_n$ is the set of all $(n+1)!$ route pairs from
+\cref{sec:q11}, the problem is
+\begin{equation}
+  \min_{(\sigma_1,\sigma_2)\in\mathcal{P}_n}\ \max\big\{\,T(\sigma_1),\;T(\sigma_2)\,\big\}.
+  \label{eq:minmax}
+\end{equation}
+The inner $\max$ is the mission time of one plan, and the outer $\min$ picks the plan where that
+time is smallest. This is why the objective is called \emph{min--max}. It is different from
+minimising the total distance: making the already-shorter tour even shorter gains nothing here,
+while moving one vertex from the long tour to the short one can. Travel is assumed to be in a straight line at one constant speed, with no waiting and no collisions.
+
+\textbf{Exhaustive-search cost.} Brute force computes \cref{eq:minmax} directly. It evaluates
+\cref{eq:tour} for both lists of every pair, which is at most $n+2$ legs per pair, and keeps the best, so
+it takes $\Theta(n\,(n+1)!)$ time. Reversing a route or swapping the two robots does not change the
+mission time, but skipping those duplicates only saves a constant factor. The problem is also at
+least as hard as the travelling-salesman problem, because finding the best order for even one
+robot's list is already a TSP. No exact method that avoids exponential time is known.

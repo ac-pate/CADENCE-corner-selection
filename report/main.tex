@@ -1,0 +1,62 @@
+\documentclass[10pt,letterpaper,conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{stfloats}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{figures/}}
+\newcommand{\code}[1]{\texttt{#1}}
+\makeatletter\newcommand{\rowsfrom}[1]{\@@input #1 }\makeatother
+\setcounter{dbltopnumber}{3}\renewcommand{\dbltopfraction}{0.9}  % two wide figures on one page
+\setlist[itemize]{leftmargin=1.2em,itemsep=1pt,topsep=2pt}
+
+\lstset{basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,
+  breaklines=true,frame=single,framerule=0.3pt,rulecolor=\color{black!30},
+  backgroundcolor=\color{black!4},xleftmargin=3pt,xrightmargin=3pt,
+  aboveskip=4pt,belowskip=4pt,showstringspaces=false,upquote=true}
+
+\begin{document}
+
+\title{From Route Planning to Connected Coverage:\\
+Route Counting and Corner Selection for CADENCE}
+\author{\IEEEauthorblockN{Achal Patel}
+\IEEEauthorblockA{COMP 598 -- Assignment 2, McGill University}}
+% first-page figure: sits under the title, across both columns
+\makeatletter
+\let\old@maketitle\@maketitle
+\renewcommand{\@maketitle}{\old@maketitle
+  \begin{center}
+    \includegraphics[width=0.97\textwidth]{v2_how_it_works.pdf}
+  \end{center}\vspace{-6pt}
+  \def\@captype{figure}%
+  \setcounter{figure}{0}% the title block is typeset more than once
+  \caption{How \code{ray\_frontier} picks where the next agent goes. Each candidate corner scores
+  a \emph{guess} plus a \emph{certainty}. The guess part (panel~2) adds up the unknown cells its rays reach: the first unknown cell on a ray counts 1, and each cell behind it counts $0.3$ times the one before, or nothing if a seen wall is in the way. The certainty part (panel~3) is the number of frontier cells, meaning seen free cells next to unknown ones, that it can already see. A is behind a wall and C faces the most unknown space, but \textbf{B} has the best total and is picked (\textcolor[HTML]{E07B00}{$\bigstar$}).}
+  \label{fig:how}\vspace{8pt}}
+\makeatother
+\maketitle
+\thispagestyle{plain}\pagestyle{plain}  % page numbers, bottom centre
+
+\input{sections/intro}
+\input{sections/part1}
+\input{sections/heuristic}
+\input{sections/impl}
+\input{sections/results}
+\input{sections/conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\appendices
+\input{sections/appendix}
+
+\end{document}

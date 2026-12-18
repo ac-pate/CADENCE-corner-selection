@@ -1,0 +1,114 @@
+\section{Experiments (Q2.4)}
+\label{sec:results}
+
+\begin{figure*}[t]
+  \centering
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{v2_per_map.pdf}
+    \caption{Mean deployments on each map (10 start points). Thin lines run from the best to the
+    worst start point. \code{ray\_frontier} is below random on every map; \code{gray\_los\_wide}
+    is below it on 4.}
+    \label{fig:permap}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{v2_random_var.pdf}
+    \caption{Random from one fixed start point on six maps, 30 seeds each, and \code{ray\_frontier}
+    from the same start. Random's spread is wide, but no random run reaches the diamond.}
+    \label{fig:randvar}
+  \end{minipage}
+\end{figure*}
+
+\subsection{Experimental Setup}
+
+Three kinds of test were run. Every one goes through the unchanged simulator, so each run also passes
+its feasibility checks (\cref{tab:feas}).
+
+\textbf{1) The main comparison: 300 paired runs.} All 30 supplied maps (575 to 865 free cells) were run with seeds 0 to 9. The seed fixes the start point, so every policy starts from the same
+place on the same map and the runs can be compared one to one. Five policies ran on these 300
+cases. The required baseline is the supplied random rule. Two are other versions of the rule: \code{gray\_los\_wide} (the second version) and \code{expected\_view} (\cref{sec:quirk}). The last is \code{most\_edge}, a heuristic proposed by Meriaux et al.~\cite{meriaux2026control}: pick the corner that sees the most frontier cells. Their code base was not available and the starter code ships only the random rule, so \code{most\_edge} was implemented here from the description in the paper. It is a best-effort implementation, and its pseudocode is in Appendix~\ref{app:algo} so that it can be checked. It is a reference point and not that paper's result, because the paper's agents travel
+and can be removed, which this simulator does not allow.
+
+\textbf{2) How much random varies by luck alone.} A random rule gives a different answer every
+time, so one run says little. On six maps the start point was held fixed and random was run with 30 different seeds (180 runs), then compared with \code{ray\_frontier} from the same start.
+
+\textbf{3) Tests during development.} The final rule was not reached in one step. After each version, its runs were replayed as animations to find deployments that revealed nothing, and the next version was written to fix that (\cref{tab:versions}). Repeatability was checked by running the example of \cref{fig:trace} again, which gave the same 11 deployments. One more variant was run on the same 300 cases as a side test (Appendix~\ref{app:rules}).
+
+\begin{table}[t]
+  \centering
+  \caption{300 runs per policy on the same maps and start points. All policies reached full
+  coverage in every run. \emph{Agents} is the peak and also the final count, including the start
+  point. \emph{Ratio} is the mean of deployments divided by random's on the same run.
+  \emph{Wasted} is deployments per run that revealed nothing. W/T/L is runs with fewer/equal/more
+  deployments than random. \code{expected\_view} is set apart in \cref{sec:quirk}.}
+  \label{tab:main}
+  \footnotesize\setlength{\tabcolsep}{2.6pt}
+  \begin{tabular}{@{}lrcrrrc@{}}
+    \toprule
+    Policy & Succ. & Deployments & Agents & Ratio & Wasted & W/T/L \\
+           & (\%)  & mean $\pm$ sd &      &       &        & \\
+    \midrule
+    \rowsfrom{tables/v2_summary.tex}
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Results}
+
+\textbf{Fewer agents, in every run.} \code{ray\_frontier} needed \textbf{15.2 deployments on
+average against 41.0 for random ($-63\%$)}, and it used fewer than random in \textbf{all 300 runs}
+(\cref{tab:main,fig:relative}). Even its closest run used 76\% of random's deployments (25 against
+33). It reached 90\% coverage after 8.8 deployments on average, where random needed 21.3. The gain
+holds on every map (\cref{fig:permap}): on 29 of 30, its \emph{worst} start point beat random's
+\emph{best}.
+
+\textbf{The gain comes from not wasting agents.} Random wasted 21.4 deployments per run (52\%) on
+corners that showed nothing new. \code{ray\_frontier} wasted 1.1 (7\%). That difference is about 20 of the 26
+deployments it saves. The rest comes from each useful deployment revealing more.
+
+\textbf{Random varies a lot.} Across the 10 start points of a map, random's deployments had a
+standard deviation of 5.2 on average, against 1.4 for \code{ray\_frontier}. With the start point held fixed
+(\cref{fig:randvar}), random still ranged from 19 to 53 on one map, and its spread was 11\% to 29\%
+of its mean depending on the map. \emph{None of the 180 random runs beat \code{ray\_frontier} from the same start.}
+
+\textbf{The three metrics collapse into one.} Every run succeeded, so the success rate does not
+separate the policies. Agents are never removed, so the peak and final agent counts both equal the
+deployments plus one. Deployments is the number that matters here.
+
+\subsection{Discussion and Limitations}
+
+\begin{itemize}
+  \item \textbf{Against the second version} it used more deployments in 73 of 300 runs and tied
+        in 22. \code{gray\_los\_wide} has the lower mean on 4 of the 30 maps, most clearly
+        \code{dungeon\_644} (18.0 against 21.2).
+  \item \textbf{One bad run.} On \code{dungeon\_1465}, seed~6, it needed 25 deployments, where
+        \code{gray\_los\_wide} needed 15 and \code{most\_edge} 13 from the same start.
+        \code{most\_edge} beat it in 3 runs overall.
+  \item \textbf{It still wastes agents.} About one deployment per run reveals nothing, because the
+        flat $0.3$ cannot tell an open doorway from the inside of a wall.
+  \item \textbf{It is slower.} A decision takes about 0.23\,s against 0.06\,s for random on the test machine, because it casts rays to every unknown cell.
+\end{itemize}
+A better mean does not make a rule safe either: \code{most\_edge} used more agents than random in
+5 runs (24 against 19 on \code{dungeon\_2143}), and the first \code{gray} rule lost or tied in 12.
+
+\textbf{Limits of these tests.} All maps come from one generator at one size ($50\times50$), and the two constants were picked on some of them, so this is not a test on unseen maps. Agents teleport, so
+travel distance costs nothing. A rule that is good under this setup may not be good once robots
+have to drive.
+
+\section{The Excluded Variant That Exploits the Simulator}
+\label{sec:quirk}
+
+There is a faster rule in \cref{tab:main}, and I wrote it. \code{expected\_view} needs
+\textbf{13.2 deployments}, wastes none in 300 runs, and beats \code{ray\_frontier} in 217 of them.
+
+It gets there with a trick. The simulator reports every wall cell that touches a seen cell. So if a
+cell next to a seen free cell is \emph{not} reported as a wall, it must be free, even though no
+agent has seen it. \code{expected\_view} keeps the rays of \cref{eq:score} but replaces the flat
+$0.3$ with a per-cell chance of being free, and sets that chance to 1 for those cells. The rule
+then knows for certain which gaps in the frontier are real openings.
+
+That is allowed by the letter of the assignment, since it reads only the observation. But
+\emph{a real range sensor does not tell a robot that an unseen cell is free}. The trick says
+something about this simulator and nothing about corner selection, so I report the number here and
+keep \code{ray\_frontier} as my rule. The two extra deployments are the price.
