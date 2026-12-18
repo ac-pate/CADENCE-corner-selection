@@ -1,0 +1,467 @@
+{
+  "n_maps": 30,
+  "n_seeds": 10,
+  "free_cells_range": [
+    575,
+    865
+  ],
+  "summary": {
+    "random": {
+      "success": 100.0,
+      "mean": 41.013333333333335,
+      "std": 10.62337088303979,
+      "median": 40.5,
+      "peak": 42.013333333333335,
+      "final": 42.013333333333335,
+      "zero": 52.12938881664499,
+      "ratio": 1.0,
+      "w": 0,
+      "t": 300,
+      "l": 0,
+      "p": 1.0,
+      "ms_per_decision": 7.557280299090316,
+      "runs": 300
+    },
+    "gray": {
+      "success": 100.0,
+      "mean": 23.04,
+      "std": 7.561900629942432,
+      "median": 22.0,
+      "peak": 24.04,
+      "final": 24.04,
+      "zero": 34.432870370370374,
+      "ratio": 0.5779994235636696,
+      "w": 288,
+      "t": 2,
+      "l": 10,
+      "p": 5.314199987292519e-72,
+      "ms_per_decision": 5.722567650459433,
+      "runs": 300
+    },
+    "gray_los": {
+      "success": 100.0,
+      "mean": 18.80666666666667,
+      "std": 7.1441878677604125,
+      "median": 18.0,
+      "peak": 19.80666666666667,
+      "final": 19.80666666666667,
+      "zero": 23.006026231832685,
+      "ratio": 0.47231536553052345,
+      "w": 291,
+      "t": 0,
+      "l": 9,
+      "p": 4.8673391940612224e-74,
+      "ms_per_decision": 5.7356031903580185,
+      "runs": 300
+    },
+    "gray_los_adapt": {
+      "success": 100.0,
+      "mean": 17.536666666666665,
+      "std": 4.776824159668941,
+      "median": 18.0,
+      "peak": 18.536666666666665,
+      "final": 18.536666666666665,
+      "zero": 17.734271051130964,
+      "ratio": 0.44134342685924927,
+      "w": 300,
+      "t": 0,
+      "l": 0,
+      "p": 9.818186930595453e-91,
+      "ms_per_decision": 8.217904561872956,
+      "runs": 300
+    },
+    "gray_dist": {
+      "success": 100.0,
+      "mean": 27.44333333333333,
+      "std": 8.091458121831115,
+      "median": 28.0,
+      "peak": 28.44333333333333,
+      "final": 28.44333333333333,
+      "zero": 39.791084659297944,
+      "ratio": 0.6875114839949694,
+      "w": 276,
+      "t": 2,
+      "l": 22,
+      "p": 4.643154633085042e-57,
+      "ms_per_decision": 6.0669308150086865,
+      "runs": 300
+    },
+    "most_edge": {
+      "success": 100.0,
+      "mean": 24.416666666666668,
+      "std": 6.815022916081153,
+      "median": 24.0,
+      "peak": 25.416666666666668,
+      "final": 25.416666666666668,
+      "zero": 21.447098976109213,
+      "ratio": 0.6083800372719609,
+      "w": 295,
+      "t": 0,
+      "l": 5,
+      "p": 1.9555991369225966e-80,
+      "ms_per_decision": 8.650398853248058,
+      "runs": 300
+    },
+    "min_dist": {
+      "success": 100.0,
+      "mean": 48.14,
+      "std": 8.627195082022753,
+      "median": 49.0,
+      "peak": 49.14,
+      "final": 49.14,
+      "zero": 35.65988090292203,
+      "ratio": 1.2195536236838376,
+      "w": 22,
+      "t": 23,
+      "l": 255,
+      "p": 1.846808850168357e-51,
+      "ms_per_decision": 8.190559119236275,
+      "runs": 300
+    }
+  },
+  "reach": {
+    "random": {
+      "t90": 21.286666666666665,
+      "t99": 35.72666666666667
+    },
+    "gray": {
+      "t90": 10.04,
+      "t99": 16.303333333333335
+    },
+    "gray_los": {
+      "t90": 9.116666666666667,
+      "t99": 13.713333333333333
+    },
+    "gray_los_adapt": {
+      "t90": 9.066666666666666,
+      "t99": 13.37
+    },
+    "gray_dist": {
+      "t90": 13.5,
+      "t99": 20.813333333333333
+    },
+    "most_edge": {
+      "t90": 14.576666666666666,
+      "t99": 21.983333333333334
+    },
+    "min_dist": {
+      "t90": 33.93333333333333,
+      "t99": 45.18333333333333
+    }
+  },
+  "random_var": {
+    "dungeon_12.png": {
+      "mean": 35.63333333333333,
+      "sd": 10.216563067858987,
+      "min": 19,
+      "max": 53,
+      "cv": 0.28671365017377887
+    },
+    "dungeon_83.png": {
+      "mean": 39.2,
+      "sd": 6.244445807938112,
+      "min": 26,
+      "max": 50,
+      "cv": 0.1592970869371967
+    },
+    "dungeon_483.png": {
+      "mean": 52.233333333333334,
+      "sd": 5.568899682896157,
+      "min": 37,
+      "max": 58,
+      "cv": 0.10661582034900109
+    },
+    "dungeon_498.png": {
+      "mean": 42.9,
+      "sd": 5.466827864177884,
+      "min": 29,
+      "max": 51,
+      "cv": 0.12743188494587143
+    },
+    "dungeon_537.png": {
+      "mean": 45.6,
+      "sd": 5.007580460558324,
+      "min": 37,
+      "max": 54,
+      "cv": 0.10981536097715622
+    },
+    "dungeon_542.png": {
+      "mean": 31.9,
+      "sd": 5.743662174293836,
+      "min": 20,
+      "max": 40,
+      "cv": 0.18005210577723624
+    }
+  },
+  "random_beats_at_fixed_depot": {
+    "gray": 0.06111111111111111,
+    "gray_los": 0.06666666666666667,
+    "gray_los_adapt": 0.005555555555555556,
+    "gray_dist": 0.10555555555555556,
+    "most_edge": 0.0,
+    "min_dist": 0.8777777777777778
+  },
+  "ablation": {
+    "1": {
+      "ratio": 0.8870031437684971,
+      "mean_steps": 35.586666666666666
+    },
+    "2": {
+      "ratio": 0.5693854313880832,
+      "mean_steps": 22.833333333333332
+    },
+    "3": {
+      "ratio": 0.5809755488758621,
+      "mean_steps": 23.26
+    },
+    "4": {
+      "ratio": 0.6340007428786982,
+      "mean_steps": 25.486666666666668
+    },
+    "5": {
+      "ratio": 0.6871855394960988,
+      "mean_steps": 27.706666666666667
+    },
+    "7": {
+      "ratio": 0.7664448429587001,
+      "mean_steps": 30.96
+    }
+  },
+  "corr_free_ratio": {
+    "gray": -0.10450506013308891,
+    "most_edge": -0.010314875882552319,
+    "min_dist": -0.28203944127991004
+  },
+  "not_better_cases": [
+    {
+      "policy": "gray",
+      "map": "dungeon_12.png",
+      "seed": 9,
+      "steps": 28,
+      "random": 26
+    },
+    {
+      "policy": "gray",
+      "map": "dungeon_83.png",
+      "seed": 9,
+      "steps": 27,
+      "random": 26
+    },
+    {
+      "policy": "gray",
+      "map": "dungeon_498.png",
+      "seed": 4,
+      "steps": 38,
+      "random": 25
+    },
+    {
+      "policy": "gray",
+      "map": "dungeon_498.png",
+      "seed": 8,
+      "steps": 36,
+      "random": 29
+    },
+    {
+      "policy": "gray",
+      "map": "dungeon_542.png",
+      "seed": 5,
+      "steps": 27,
+      "random": 26
+    },
+    {
+      "policy": "gray",
+      "map": "dungeon_757.png",
+      "seed": 8,
+      "steps": 18,
+      "random": 18
+    },
+    {
+      "policy": "gray",
+      "map": "dungeon_1465.png",
+      "seed": 0,
+      "steps": 26,
+      "random": 23
+    },
+    {
+      "policy": "gray",
+      "map": "dungeon_1465.png",
+      "seed": 1,
+      "steps": 24,
+      "random": 23
+    },
+    {
+      "policy": "gray",
+      "map": "dungeon_1465.png",
+      "seed": 5,
+      "steps": 25,
+      "random": 25
+    },
+    {
+      "policy": "gray",
+      "map": "dungeon_1574.png",
+      "seed": 1,
+      "steps": 51,
+      "random": 49
+    },
+    {
+      "policy": "gray",
+      "map": "dungeon_1634.png",
+      "seed": 8,
+      "steps": 38,
+      "random": 31
+    },
+    {
+      "policy": "gray",
+      "map": "dungeon_2143.png",
+      "seed": 4,
+      "steps": 21,
+      "random": 19
+    },
+    {
+      "policy": "gray_los",
+      "map": "dungeon_12.png",
+      "seed": 3,
+      "steps": 23,
+      "random": 22
+    },
+    {
+      "policy": "gray_los",
+      "map": "dungeon_12.png",
+      "seed": 8,
+      "steps": 32,
+      "random": 29
+    },
+    {
+      "policy": "gray_los",
+      "map": "dungeon_12.png",
+      "seed": 9,
+      "steps": 33,
+      "random": 26
+    },
+    {
+      "policy": "gray_los",
+      "map": "dungeon_883.png",
+      "seed": 6,
+      "steps": 42,
+      "random": 41
+    },
+    {
+      "policy": "gray_los",
+      "map": "dungeon_883.png",
+      "seed": 9,
+      "steps": 41,
+      "random": 39
+    },
+    {
+      "policy": "gray_los",
+      "map": "dungeon_1072.png",
+      "seed": 2,
+      "steps": 45,
+      "random": 41
+    },
+    {
+      "policy": "gray_los",
+      "map": "dungeon_1072.png",
+      "seed": 5,
+      "steps": 50,
+      "random": 42
+    },
+    {
+      "policy": "gray_los",
+      "map": "dungeon_1072.png",
+      "seed": 9,
+      "steps": 47,
+      "random": 44
+    },
+    {
+      "policy": "gray_los",
+      "map": "dungeon_1094.png",
+      "seed": 3,
+      "steps": 27,
+      "random": 26
+    },
+    {
+      "policy": "most_edge",
+      "map": "dungeon_498.png",
+      "seed": 4,
+      "steps": 28,
+      "random": 25
+    },
+    {
+      "policy": "most_edge",
+      "map": "dungeon_685.png",
+      "seed": 0,
+      "steps": 23,
+      "random": 22
+    },
+    {
+      "policy": "most_edge",
+      "map": "dungeon_1906.png",
+      "seed": 3,
+      "steps": 24,
+      "random": 22
+    },
+    {
+      "policy": "most_edge",
+      "map": "dungeon_2143.png",
+      "seed": 4,
+      "steps": 24,
+      "random": 19
+    },
+    {
+      "policy": "most_edge",
+      "map": "dungeon_2154.png",
+      "seed": 4,
+      "steps": 30,
+      "random": 27
+    }
+  ],
+  "h2h": {
+    "random>gray": 0.03333333333333333,
+    "random>gray_los": 0.03,
+    "random>gray_los_adapt": 0.0,
+    "random>gray_dist": 0.07333333333333333,
+    "random>most_edge": 0.016666666666666666,
+    "random>min_dist": 0.85,
+    "gray>random": 0.96,
+    "gray>gray_los": 0.2,
+    "gray>gray_los_adapt": 0.13666666666666666,
+    "gray>gray_dist": 0.77,
+    "gray>most_edge": 0.5933333333333334,
+    "gray>min_dist": 1.0,
+    "gray_los>random": 0.97,
+    "gray_los>gray": 0.7533333333333333,
+    "gray_los>gray_los_adapt": 0.0,
+    "gray_los>gray_dist": 0.8833333333333333,
+    "gray_los>most_edge": 0.7866666666666666,
+    "gray_los>min_dist": 1.0,
+    "gray_los_adapt>random": 1.0,
+    "gray_los_adapt>gray": 0.8166666666666667,
+    "gray_los_adapt>gray_los": 0.12,
+    "gray_los_adapt>gray_dist": 0.9466666666666667,
+    "gray_los_adapt>most_edge": 0.8333333333333334,
+    "gray_los_adapt>min_dist": 1.0,
+    "gray_dist>random": 0.92,
+    "gray_dist>gray": 0.17,
+    "gray_dist>gray_los": 0.1,
+    "gray_dist>gray_los_adapt": 0.03666666666666667,
+    "gray_dist>most_edge": 0.31,
+    "gray_dist>min_dist": 1.0,
+    "most_edge>random": 0.9833333333333333,
+    "most_edge>gray": 0.37333333333333335,
+    "most_edge>gray_los": 0.18,
+    "most_edge>gray_los_adapt": 0.13,
+    "most_edge>gray_dist": 0.6233333333333333,
+    "most_edge>min_dist": 1.0,
+    "min_dist>random": 0.07333333333333333,
+    "min_dist>gray": 0.0,
+    "min_dist>gray_los": 0.0,
+    "min_dist>gray_los_adapt": 0.0,
+    "min_dist>gray_dist": 0.0,
+    "min_dist>most_edge": 0.0
+  },
+  "trace": {
+    "deployments": 21,
+    "zero_gain": 7
+  }
+}
