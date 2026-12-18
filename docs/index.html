@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Route Planning to Connected Coverage</title>
+<meta name="description" content="A corner-selection rule for CADENCE that explores an unknown map with 63% fewer agents than random placement.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <p class="kicker">COMP 598 · Assignment 2 · McGill University</p>
+  <h1>From Route Planning to Connected Coverage</h1>
+  <p class="subtitle">Route counting and corner selection for CADENCE</p>
+  <p class="author">Achal Patel</p>
+  <nav class="links">
+    <a class="btn" href="report.pdf">Report (PDF)</a>
+    <a class="btn ghost" href="#method">Method</a>
+    <a class="btn ghost" href="#results">Results</a>
+  </nav>
+</header>
+
+<main>
+
+<section class="teaser reveal">
+  <div class="pair">
+    <figure>
+      <img id="gif-random" src="assets/gifs/single_random.gif" alt="Random placement exploring a dungeon map, needing 44 agents">
+      <figcaption><b>Random</b> · 44 agents</figcaption>
+    </figure>
+    <figure>
+      <img id="gif-ours" src="assets/gifs/single_ray_frontier.gif" alt="The ray_frontier rule exploring the same map, needing 11 agents">
+      <figcaption><b>ray_frontier</b> · 11 agents</figcaption>
+    </figure>
+  </div>
+  <p class="cap">Same map, same start point. Each step drops one new agent on a corner the team can already see.
+  <button class="textbtn" id="restart-pair" type="button">Restart both</button></p>
+</section>
+
+<section class="reveal">
+  <h2>Summary</h2>
+  <p>CADENCE explores an unknown map with a team of agents that must stay in line of sight of each other.
+  In the assignment's version, one new agent is placed per step on a visible corner, and the starter code
+  picks that corner at random. About half of those agents land where they reveal nothing.</p>
+  <p>This work replaces the random pick with a score, <code>ray_frontier</code>, that asks one question of every
+  candidate corner: <em>how many cells that nobody has seen yet would an agent here probably see?</em>
+  Over 300 paired runs on 30 maps it needed <b>15.2 deployments on average against 41.0 for random</b>,
+  and fewer in every single run. A short first part of the report counts the ways two robots can split an
+  inspection route.</p>
+
+  <div class="stats">
+    <div class="stat"><span class="num" data-count="15.2" data-from="41.0" data-dec="1">15.2</span><span class="lab">mean deployments<br>(random: 41.0)</span></div>
+    <div class="stat"><span class="num" data-count="63" data-from="0" data-dec="0" data-prefix="−" data-suffix="%">−63%</span><span class="lab">agents needed<br>vs. random</span></div>
+    <div class="stat"><span class="num" data-count="300" data-from="0" data-dec="0" data-suffix="/300">300/300</span><span class="lab">runs with fewer<br>agents than random</span></div>
+    <div class="stat"><span class="num" data-count="1.1" data-from="21.4" data-dec="1">1.1</span><span class="lab">wasted deployments<br>per run (random: 21.4)</span></div>
+  </div>
+</section>
+
+<section id="method" class="reveal">
+  <h2>How a corner is scored</h2>
+  <p>Each candidate gets a <b>guess</b> plus a <b>certainty</b>. The guess sends a ray to every unknown cell:
+  the first unknown cell on a ray counts 1, and each one behind it counts 0.3 times the one before, because any
+  unknown cell on the way may turn out to be a wall. A seen wall stops the ray. The certainty is the number of
+  frontier cells (seen free cells next to unknown ones) the corner can already see. The highest total wins.</p>
+
+  <figure class="anim" id="fig1">
+    <div class="fig1-wrap">
+      <div class="fig1-map">
+        <svg id="fig1-svg" viewBox="0 0 560 440" role="img" aria-label="Animated toy map: three candidate corners A, B and C are scored in turn, and B wins."></svg>
+        <p class="stage" id="fig1-stage" aria-live="polite">&nbsp;</p>
+      </div>
+      <div class="fig1-side">
+        <table class="score" id="fig1-table">
+          <thead><tr><th></th><th>rays</th><th></th><th>frontier</th><th></th><th>score</th><th></th></tr></thead>
+          <tbody>
+            <tr data-k="A"><th>A</th><td class="r">–</td><td>+</td><td class="f">–</td><td>=</td><td class="s">–</td><td class="star"></td></tr>
+            <tr data-k="B"><th>B</th><td class="r">–</td><td>+</td><td class="f">–</td><td>=</td><td class="s">–</td><td class="star"></td></tr>
+            <tr data-k="C"><th>C</th><td class="r">–</td><td>+</td><td class="f">–</td><td>=</td><td class="s">–</td><td class="star"></td></tr>
+          </tbody>
+        </table>
+        <ul class="legend">
+          <li><i class="sw" style="background:#f6f5f1"></i>seen free</li>
+          <li><i class="sw" style="background:#1e1e1e"></i>seen wall</li>
+          <li><i class="sw" style="background:#bdbcb7"></i>unknown</li>
+          <li><i class="sw dot" style="background:#e07b00"></i>existing agent</li>
+          <li><i class="sw" style="background:#1f4e9c"></i><i class="sw" style="background:#5f8fd0"></i><i class="sw" style="background:#a9c3e8"></i>ray weight 1, 0.3, 0.09</li>
+          <li><i class="sw" style="background:#118a5e"></i>frontier cell in view</li>
+        </ul>
+        <button class="textbtn" id="fig1-replay" type="button">Replay</button>
+      </div>
+    </div>
+    <figcaption><b>Figure 1.</b> A is behind a wall and C faces the most unknown space, but B has the best total and
+    gets the next agent. Every number here is computed by the real scoring code on this toy map.</figcaption>
+  </figure>
+
+  <div class="formula">
+    <span class="lhs"><i>S</i>(<i>c</i>) &nbsp;=</span>
+    <span class="term blue"><span class="t">&Sigma;<sub><i>u</i> &isin; <i>U</i>(<i>c</i>)</sub> 0.3<sup><i>k</i>(<i>c</i>,<i>u</i>)</sup></span><span class="brace"></span><span class="l">ray part<br>(a guess)</span></span>
+    <span class="lhs">+</span>
+    <span class="term green"><span class="t">|<i>F</i>(<i>c</i>)|</span><span class="brace"></span><span class="l">frontier part<br>(certain)</span></span>
+  </div>
+  <p class="where"><i>U</i>(<i>c</i>) is the set of unknown cells with no seen wall between them and <i>c</i>,
+  <i>k</i>(<i>c</i>,<i>u</i>) is how many unknown cells the ray crosses before it reaches <i>u</i>, and <i>F</i>(<i>c</i>) is the
+  set of frontier cells <i>c</i> can see.</p>
+  <p>The rule reads only what the team has observed, never the hidden map. Ties go to the shorter known path,
+  so a run is exactly repeatable.</p>
+</section>
+
+<section class="reveal">
+  <h2>One run, decision by decision</h2>
+  <p>The best corner changes every time the map grows. On this map the rule needs 11 deployments, and every one
+  of them reveals new cells. Random needs 44 from the same start.</p>
+
+  <figure class="anim" id="fig2">
+    <div class="fig2-wrap">
+      <canvas id="fig2-canvas" width="1000" height="1000" role="img" aria-label="Animated exploration of map dungeon_12: candidates are scored, the best is starred, an agent is placed and new cells appear."></canvas>
+      <div class="fig2-side">
+        <p class="big" id="fig2-title">Decision 1 of 11</p>
+        <dl>
+          <dt>candidates</dt><dd id="fig2-n">–</dd>
+          <dt>best score</dt><dd id="fig2-score">–</dd>
+          <dt>new cells</dt><dd id="fig2-new">–</dd>
+          <dt>map seen</dt><dd id="fig2-cov">–</dd>
+        </dl>
+        <div class="bar"><div id="fig2-bar"></div></div>
+        <div class="controls">
+          <button class="textbtn" id="fig2-play" type="button">Pause</button>
+          <input id="fig2-slider" type="range" min="0" max="11" step="1" value="0" aria-label="Decision">
+        </div>
+        <ul class="legend">
+          <li><i class="sw" style="background:#8c8c8c"></i>unknown</li>
+          <li><i class="sw" style="background:#d9ede8"></i>seen free</li>
+          <li><i class="sw" style="background:#1f242b"></i>seen wall</li>
+          <li><i class="sw dot" style="background:#6baed6;border:1px solid #0b0b0b"></i>candidate (darker = higher score)</li>
+          <li><span class="starsw">★</span>chosen corner</li>
+          <li><i class="sw dot" style="background:#eb6834"></i>agent</li>
+          <li><i class="sw" style="background:#e34948"></i>start point</li>
+        </ul>
+      </div>
+    </div>
+    <figcaption><b>Figure 2.</b> Every decision of one <code>ray_frontier</code> run (map <code>dungeon_12</code>, seed 0).
+    Newly revealed cells flash yellow.</figcaption>
+  </figure>
+</section>
+
+<section id="results" class="reveal">
+  <h2>Results</h2>
+  <p>Five rules ran on the same 300 cases (30 maps, 10 start points each). All reached full coverage every time,
+  so the number that separates them is how many agents they used, and how many of those revealed nothing.</p>
+
+  <figure class="anim">
+    <div class="bars" id="bars">
+      <div class="row" data-mean="41.0" data-waste="21.4"><span class="name">random</span><div class="track"><i class="use"></i><i class="waste"></i><b></b></div></div>
+      <div class="row" data-mean="24.4" data-waste="5.2"><span class="name">most_edge</span><div class="track"><i class="use"></i><i class="waste"></i><b></b></div></div>
+      <div class="row" data-mean="17.5" data-waste="3.1"><span class="name">gray_los_wide</span><div class="track"><i class="use"></i><i class="waste"></i><b></b></div></div>
+      <div class="row main" data-mean="15.2" data-waste="1.1"><span class="name">ray_frontier</span><div class="track"><i class="use"></i><i class="waste"></i><b></b></div></div>
+      <div class="row muted" data-mean="13.2" data-waste="0"><span class="name">expected_view*</span><div class="track"><i class="use"></i><i class="waste"></i><b></b></div></div>
+    </div>
+    <ul class="legend inline">
+      <li><i class="sw" style="background:#1f4e9c"></i>deployments that revealed new cells</li>
+      <li><i class="sw hatch"></i>wasted deployments</li>
+    </ul>
+    <figcaption><b>Mean deployments per run</b> over 300 runs. The gain comes mostly from not wasting agents:
+    random wastes 52% of its deployments, <code>ray_frontier</code> 7%. *Left out of the submission; see below.</figcaption>
+  </figure>
+
+  <div class="grid2">
+    <figure class="chart">
+      <svg id="chart-rel" role="img" aria-label="Deployments relative to random for four rules, on a log scale"></svg>
+      <figcaption><b>Figure 3.</b> Deployments divided by random's on the same map and start. Each dot is one of
+      the 300 runs; the box marks the median. Below the dashed line means fewer agents than random.</figcaption>
+    </figure>
+    <figure class="chart">
+      <svg id="chart-cov" role="img" aria-label="Mean share of the map seen after each deployment, for four rules"></svg>
+      <figcaption><b>Coverage over time</b> (not a figure in the report). Mean share of the map seen after each
+      deployment, over the 300 runs. <code>ray_frontier</code> reaches 90% after 8.8 deployments on average; random
+      needs 21.3.</figcaption>
+    </figure>
+    <figure class="chart">
+      <svg id="chart-permap" role="img" aria-label="Mean deployments on each of the 30 maps"></svg>
+      <figcaption><b>Figure 4.</b> Mean deployments on each map (10 start points). Thin lines run from the best to
+      the worst start. On 29 of 30 maps the rule's worst start beats random's best.</figcaption>
+    </figure>
+    <figure class="chart">
+      <svg id="chart-rvar" role="img" aria-label="Spread of random over 30 seeds on six maps, against ray_frontier"></svg>
+      <figcaption><b>Figure 5.</b> Random from one fixed start, 30 seeds per map. Its spread is wide, but none of
+      the 180 random runs beat <code>ray_frontier</code>.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="runs" class="reveal">
+  <h2>Side-by-side runs</h2>
+  <div class="tabs" id="tabs-five" role="tablist">
+    <button type="button" data-src="five_dungeon_12_seed_0.gif" class="on">dungeon_12</button>
+    <button type="button" data-src="five_dungeon_483_seed_0.gif">dungeon_483</button>
+    <button type="button" data-src="five_dungeon_83_seed_0.gif">dungeon_83</button>
+    <button type="button" data-src="five_dungeon_644_seed_0.gif" data-note="One of the four maps where the simpler gray_los_wide has the lower mean.">dungeon_644</button>
+    <button type="button" data-src="five_dungeon_1465_seed_6.gif" data-note="The rule's worst run: 25 deployments where most_edge needs 13.">dungeon_1465 (worst case)</button>
+  </div>
+  <img class="wide" id="gif-five" src="assets/gifs/five_dungeon_12_seed_0.gif" alt="Five policies exploring the same map side by side" loading="lazy">
+  <p class="figcap"><b>Figure 6.</b> The five rules on the same map, from the same start point, with coverage over
+  time underneath. <span id="note-five"></span></p>
+
+  <details>
+    <summary>Earlier versions of the rule (development runs)</summary>
+    <p>Seven rules from the first round of experiments, before rays replaced the fixed window. The names differ
+    from the final report.</p>
+    <div class="tabs" id="tabs-early">
+      <button type="button" data-src="early_dungeon_12_seed_0.gif" class="on">dungeon_12 · s0</button>
+      <button type="button" data-src="early_dungeon_12_seed_1.gif">dungeon_12 · s1</button>
+      <button type="button" data-src="early_dungeon_483_seed_0.gif">dungeon_483 · s0</button>
+      <button type="button" data-src="early_dungeon_483_seed_1.gif">dungeon_483 · s1</button>
+      <button type="button" data-src="early_dungeon_83_seed_0.gif">dungeon_83 · s0</button>
+      <button type="button" data-src="early_dungeon_83_seed_1.gif">dungeon_83 · s1</button>
+    </div>
+    <img class="wide" id="gif-early" data-base="assets/gifs/" data-first="early_dungeon_12_seed_0.gif" alt="Seven earlier policies exploring the same map side by side">
+  </details>
+</section>
+
+<section class="reveal">
+  <h2>Where it falls short</h2>
+  <ul class="plain">
+    <li><b>It is not always the best rule.</b> The simpler second version used fewer agents in 73 of 300 runs, and has
+    the lower mean on 4 of 30 maps.</li>
+    <li><b>It still wastes about one agent per run.</b> A flat 0.3 cannot tell an open doorway from the inside of a wall.</li>
+    <li><b>It is slower:</b> about 0.23 s per decision against 0.06 s for random.</li>
+    <li><b>Agents teleport.</b> Travel costs nothing here, so a rule that is good in this setup may not be once robots have to drive.</li>
+    <li><b>A faster rule was left out.</b> <code>expected_view</code> needs 13.2 deployments, but it works by inferring
+    free cells from how the simulator reports walls. A real range sensor does not give that away, so it is reported
+    and not submitted.</li>
+  </ul>
+</section>
+
+<section class="reveal">
+  <h2>Part I: two-robot route planning</h2>
+  <p>Two robots <i>R</i><sub>1</sub> and <i>R</i><sub>2</sub> start at a shared depot, inspect <i>n</i> vertices between
+  them, and come back. Each vertex is inspected once, by one robot. How many ways are there to split the work?</p>
+
+  <div class="perm" id="perm" aria-label="The six route pairs for two vertices, shown one after another">
+    <div class="slots"><span class="tok" data-t="1"><i>v</i><sub>1</sub></span><span class="tok" data-t="2"><i>v</i><sub>2</sub></span><span class="tok sep" data-t="|"></span></div>
+    <p class="read" id="perm-read">&nbsp;</p>
+    <p class="pairs" id="perm-pairs"></p>
+  </div>
+
+  <p>Write <i>R</i><sub>1</sub>'s list, then a bar, then <i>R</i><sub>2</sub>'s list. That is an arrangement of
+  <i>n</i>+1 different symbols, and every arrangement reads back as exactly one plan, so there are
+  <b>(<i>n</i>+1)!</b> of them. For <i>n</i> = 2 that is the six above. For <i>n</i> = 15 it is already about
+  2.1 &times; 10<sup>13</sup>.</p>
+  <p>The mission is over when the <em>slower</em> robot is back, so a good plan makes the longer of the two tours
+  as short as possible:</p>
+  <div class="formula small"><span>min &nbsp;max { <i>T</i>(&sigma;<sub>1</sub>), <i>T</i>(&sigma;<sub>2</sub>) }</span></div>
+  <p>This is not the same as minimising total distance: making the already-shorter tour shorter gains nothing.
+  Trying every plan takes &Theta;(<i>n</i>&middot;(<i>n</i>+1)!) time, and finding the best order for even one
+  robot's list is already a travelling-salesman problem.</p>
+</section>
+
+<section class="reveal refs">
+  <h2>References</h2>
+  <ol>
+    <li>E. Meriaux, S. Wen, L.-R. Langevin, D. Precup, A. Loría, G. Dudek. <i>On Mobile Ad Hoc Networks for Coverage of
+    Partially Observable Worlds.</i> arXiv:2512.09495, 2025.</li>
+    <li>E. Meriaux, L.-R. Langevin, S. Wen, N. Ndiaye, G. Dudek, A. Loría. <i>On the Control of Mobile Ad-Hoc Agent
+    Deployments in Partially Observed Space.</i> arXiv:2609.23060, 2026. (source of the <code>most_edge</code> reference rule)</li>
+  </ol>
+</section>
+
+</main>
+
+<footer>
+  <p>Achal Patel · COMP 598, McGill University · Fall 2026</p>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/charts.js"></script>
+<script src="main.js"></script>
+<script src="charts.js"></script>
+</body>
+</html>

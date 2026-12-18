@@ -26,3 +26,6 @@ report.zip
 report/HANDOFF_report_rewrite.md
 submission/
 *.zip
+
+# project page: chart images no longer used (the page draws its charts from assets/charts.js)
+docs/assets/figures/
