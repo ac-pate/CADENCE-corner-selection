@@ -6,3 +6,23 @@ outputs/
 *.shelf.dat
 *.shelf.dir
 *.shelf.bak
+
+# large fitted-data files from the heuristic lab
+assignment_2_598/heuristic_lab/results/*.npz
+assignment_2_598/heuristic_lab/results/*.npy
+
+# LaTeX build files
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.log
+report/*.out
+report/build.log
+
+# local-only files
+report.zip
+report/HANDOFF_report_rewrite.md
+submission/
+*.zip
