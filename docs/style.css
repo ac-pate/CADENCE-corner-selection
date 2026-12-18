@@ -90,13 +90,16 @@ table.score .star { color: var(--orange); width: 1.2em; }
 .sw.hatch { background: repeating-linear-gradient(135deg, #b9bbc0 0 3px, #e9eaec 3px 6px); }
 .starsw { color: #eda100; width: 12px; text-align: center; line-height: 1; }
 .formula {
-  display: flex; justify-content: center; align-items: flex-start; gap: 12px; flex-wrap: wrap;
-  font: 24px/1.5 "Cambria Math", Cambria, Georgia, "Times New Roman", serif; margin: 26px 0 14px;
+  display: flex; justify-content: center; align-items: flex-start; gap: 10px; flex-wrap: wrap;
+  font-size: 25px; margin: 26px 0 14px;
 }
-.formula.small { font-size: 22px; margin: 6px 0 18px; }
+.formula math { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math; font-size: inherit; }
+.formula.small { font-size: 23px; margin: 6px 0 18px; }
+/* every piece of the top row has the same height, so the terms share one centre line and the two brackets line up */
+.formula .lhs, .formula .t { display: flex; align-items: center; height: 2.7em; }
 .formula .term { display: inline-flex; flex-direction: column; align-items: center; }
 .formula .t { padding: 0 10px; }
-.formula .brace { align-self: stretch; height: 9px; margin-top: 5px; border: 1.5px solid currentColor; border-top: 0; border-radius: 0 0 8px 8px; }
+.formula .brace { align-self: stretch; height: 9px; border: 1.5px solid currentColor; border-top: 0; border-radius: 0 0 8px 8px; }
 .formula .l { font: 600 13.5px/1.3 -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; margin-top: 6px; }
 .formula .blue { color: var(--blue); } .formula .green { color: var(--green); }
 .where { font-size: 14.5px; color: var(--muted); text-align: center; max-width: 640px; margin: 0 auto 18px; }
@@ -179,7 +182,6 @@ footer { padding-top: 30px; padding-bottom: 50px; font-size: 14px; color: var(--
   .reveal, .wipe img, .wipe figcaption, .bars i, .bars b, .tok { transition: none; }
   #fig1-svg .ray, #fig1-svg .pop { animation: none; stroke-dashoffset: 0; }
 }
-.formula sub, .formula sup { font-size: .62em; }
 
 /* live charts: axes are static, only the data animates in */
 .chart svg { width: 100%; height: auto; display: block; overflow: visible; font-family: inherit; }
@@ -196,3 +198,5 @@ footer { padding-top: 30px; padding-bottom: 50px; font-size: 14px; color: var(--
   .chart .d, .chart .fade { opacity: 1; animation: none !important; }
   .chart .line { stroke-dashoffset: 0; animation: none !important; }
 }
+/* the sum carries a subscript line below it, so nudge it down to sit on the same baseline as the other terms */
+.formula .blue .t math { position: relative; top: .3em; }

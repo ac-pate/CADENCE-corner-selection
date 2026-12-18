@@ -95,10 +95,15 @@
   </figure>
 
   <div class="formula">
-    <span class="lhs"><i>S</i>(<i>c</i>) &nbsp;=</span>
-    <span class="term blue"><span class="t">&Sigma;<sub><i>u</i> &isin; <i>U</i>(<i>c</i>)</sub> 0.3<sup><i>k</i>(<i>c</i>,<i>u</i>)</sup></span><span class="brace"></span><span class="l">ray part<br>(a guess)</span></span>
-    <span class="lhs">+</span>
-    <span class="term green"><span class="t">|<i>F</i>(<i>c</i>)|</span><span class="brace"></span><span class="l">frontier part<br>(certain)</span></span>
+    <span class="lhs"><math><mi>S</mi><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo><mo>=</mo></math></span>
+    <span class="term blue"><span class="t"><math displaystyle="true">
+      <munder><mo>&sum;</mo><mrow><mi>u</mi><mo>&isin;</mo><mi>U</mi><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></munder>
+      <msup><mn>0.3</mn><mrow><mi>k</mi><mo stretchy="false">(</mo><mi>c</mi><mo>,</mo><mi>u</mi><mo stretchy="false">)</mo></mrow></msup>
+    </math></span><span class="brace"></span><span class="l">ray part<br>(a guess)</span></span>
+    <span class="lhs"><math><mo>+</mo></math></span>
+    <span class="term green"><span class="t"><math displaystyle="true">
+      <mo stretchy="false">|</mo><mi>F</mi><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo><mo stretchy="false">|</mo>
+    </math></span><span class="brace"></span><span class="l">frontier part<br>(certain)</span></span>
   </div>
   <p class="where"><i>U</i>(<i>c</i>) is the set of unknown cells with no seen wall between them and <i>c</i>,
   <i>k</i>(<i>c</i>,<i>u</i>) is how many unknown cells the ray crosses before it reaches <i>u</i>, and <i>F</i>(<i>c</i>) is the
@@ -250,7 +255,11 @@
   2.1 &times; 10<sup>13</sup>.</p>
   <p>The mission is over when the <em>slower</em> robot is back, so a good plan makes the longer of the two tours
   as short as possible:</p>
-  <div class="formula small"><span>min &nbsp;max { <i>T</i>(&sigma;<sub>1</sub>), <i>T</i>(&sigma;<sub>2</sub>) }</span></div>
+  <div class="formula small"><math displaystyle="true">
+    <mi>min</mi><mspace width="0.35em"></mspace><mi>max</mi><mspace width="0.2em"></mspace>
+    <mo stretchy="false">{</mo><mi>T</mi><mo stretchy="false">(</mo><msub><mi>&sigma;</mi><mn>1</mn></msub><mo stretchy="false">)</mo><mo>,</mo>
+    <mi>T</mi><mo stretchy="false">(</mo><msub><mi>&sigma;</mi><mn>2</mn></msub><mo stretchy="false">)</mo><mo stretchy="false">}</mo>
+  </math></div>
   <p>This is not the same as minimising total distance: making the already-shorter tour shorter gains nothing.
   Trying every plan takes &Theta;(<i>n</i>&middot;(<i>n</i>+1)!) time, and finding the best order for even one
   robot's list is already a travelling-salesman problem.</p>
